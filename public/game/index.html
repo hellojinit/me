@@ -1,0 +1,890 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#0a0612">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Draw or Die</title>
+<style>
+@font-face{font-family:"Poppins";font-weight:400;font-display:swap;src:url("/fonts/poppins-400.woff2") format("woff2")}
+@font-face{font-family:"Poppins";font-weight:700;font-display:swap;src:url("/fonts/poppins-700.woff2") format("woff2")}
+
+:root{
+  --bg:#0a0612; --panel:#17101f; --panel2:#221830; --line:#34264a;
+  --text:#f7f2ff; --muted:#a99cbd;
+  --spicy:#C2410C; --unhinged:#A21CAF; --wild:#FACC15;
+  --t0:#38bdf8; --t1:#4ade80;
+  --good:#22c55e; --bad:#ef4444;
+  --r:clamp(14px,2.4vmin,26px);
+  --pad:clamp(10px,2.2vmin,22px);
+}
+*{box-sizing:border-box;margin:0}
+[hidden]{display:none!important}
+html,body{height:100%;background:var(--bg);overscroll-behavior:none}
+body{
+  color:var(--text);
+  font-family:"Poppins",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  font-weight:400;line-height:1.25;
+  -webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent;
+  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;
+  touch-action:manipulation;overflow:hidden;
+}
+input,textarea,select{-webkit-user-select:text;user-select:text;font:inherit;color:inherit}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-action:manipulation}
+button:focus-visible,.peek:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--wild);outline-offset:2px}
+
+#app{
+  position:fixed;inset:0;display:grid;grid-template-rows:auto minmax(0,1fr) auto;
+  padding:max(8px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left));
+  gap:8px;
+  background:
+    radial-gradient(90vmax 60vmax at 0% 0%,rgba(162,28,175,.20),transparent 60%),
+    radial-gradient(90vmax 60vmax at 100% 100%,rgba(194,65,12,.18),transparent 60%),
+    var(--bg);
+}
+
+/* ---------- Scoreboard ---------- */
+#board{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:8px;align-items:stretch}
+.team{
+  --c:var(--t0);
+  background:var(--panel);border:2px solid var(--line);border-radius:var(--r);
+  padding:6px 8px 8px;display:grid;gap:2px;min-width:0;position:relative;
+}
+.team.t1{--c:var(--t1)}
+.team.active{border-color:var(--c);box-shadow:0 0 0 1px var(--c),0 0 26px -6px var(--c)}
+.tname{
+  font-weight:700;font-size:clamp(.8rem,2.4vmin,1.25rem);text-transform:uppercase;letter-spacing:.06em;
+  color:var(--c);text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.team.active .tname::after{content:" ✏️"}
+.trow{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:4px}
+.score{font-weight:700;font-size:clamp(2.2rem,9vmin,5rem);line-height:1;text-align:center;font-variant-numeric:tabular-nums}
+.adj{
+  width:clamp(40px,7vmin,56px);height:clamp(40px,7vmin,56px);border-radius:50%;
+  background:var(--panel2);border:1px solid var(--line);font-size:1.5rem;font-weight:700;line-height:1;
+}
+.adj:active{background:var(--c);color:#000}
+.mid{display:grid;align-content:center;justify-items:center;padding:0 2px;text-align:center}
+.mid small{font-size:.62rem;letter-spacing:.14em;color:var(--muted);text-transform:uppercase;white-space:nowrap}
+.mid b{font-size:clamp(1.3rem,4.5vmin,2.4rem);line-height:1.1;color:var(--wild)}
+
+/* ---------- Stage ---------- */
+#stage{min-height:0;overflow:auto;display:flex;-webkit-overflow-scrolling:touch}
+.view{
+  margin:auto;width:100%;max-width:820px;
+  display:flex;flex-direction:column;align-items:stretch;gap:var(--pad);
+  padding:4px 2px;text-align:center;
+}
+.col{display:flex;flex-direction:column;gap:var(--pad);justify-content:center;min-width:0}
+.eyebrow{font-size:clamp(.8rem,2.4vmin,1.15rem);letter-spacing:.16em;text-transform:uppercase;color:var(--muted);font-weight:700}
+.eyebrow b{color:var(--text)}
+h1{font-size:clamp(2.6rem,13vmin,7rem);line-height:.92;text-transform:uppercase;letter-spacing:-.01em;font-weight:700}
+h2{font-size:clamp(1.8rem,7.5vmin,4rem);line-height:1;text-transform:uppercase;font-weight:700}
+p.lead{font-size:clamp(1rem,3.2vmin,1.5rem);color:var(--muted)}
+.c0{color:var(--t0)} .c1{color:var(--t1)}
+
+.btn{
+  min-height:clamp(52px,9vmin,76px);padding:10px 16px;border-radius:var(--r);
+  background:var(--panel2);border:2px solid var(--line);
+  font-weight:700;font-size:clamp(1rem,3.2vmin,1.5rem);text-transform:uppercase;letter-spacing:.04em;
+  display:flex;align-items:center;justify-content:center;gap:.4em;text-align:center;
+  transition:transform .06s;
+}
+.btn:active{transform:scale(.97)}
+.btn.primary{background:var(--wild);border-color:var(--wild);color:#111}
+.btn.good{background:var(--good);border-color:var(--good);color:#04130a}
+.btn.bad{background:transparent;border-color:var(--bad);color:#fecaca}
+.btn.big{min-height:clamp(64px,13vmin,110px);font-size:clamp(1.3rem,5vmin,2.4rem)}
+.btn.t0{background:var(--t0);border-color:var(--t0);color:#03131c}
+.btn.t1{background:var(--t1);border-color:var(--t1);color:#03160a}
+.btn.ghost{background:transparent}
+.btn[data-armed]{background:var(--bad);border-color:var(--bad);color:#fff}
+.btns{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.btns .wide{grid-column:1/-1}
+.btn.slim{min-height:44px;font-size:.85rem}
+
+/* piles */
+.piles{display:grid;grid-template-columns:1fr 1fr;gap:var(--pad)}
+.pile{
+  border-radius:var(--r);padding:clamp(18px,6vmin,48px) 10px;color:#fff;
+  display:grid;gap:4px;justify-items:center;border:3px solid rgba(255,255,255,.22);
+  box-shadow:0 10px 0 -4px rgba(0,0,0,.5),0 18px 40px -14px currentColor;
+}
+.pile:active{transform:translateY(3px)}
+.pile.spicy{background:var(--spicy)} .pile.unhinged{background:var(--unhinged)}
+.pile .pn{font-weight:700;font-size:clamp(1.5rem,7vmin,3.6rem);text-transform:uppercase;line-height:1}
+.pile .pp{font-weight:700;font-size:clamp(1rem,3.6vmin,1.8rem)}
+.pile .pl{font-size:clamp(.75rem,2.2vmin,1rem);opacity:.85}
+.options{display:grid;gap:10px}
+.option{
+  background:var(--unhinged);color:#fff;border-radius:var(--r);border:3px solid rgba(255,255,255,.22);
+  padding:clamp(14px,3.6vmin,28px) 12px;font-weight:700;font-size:clamp(1.2rem,5vmin,2.4rem);line-height:1.1;
+}
+
+/* wild */
+.wildcard{
+  background:#000;color:var(--wild);border:4px solid var(--wild);border-radius:calc(var(--r)*1.3);
+  padding:clamp(18px,5vmin,48px) clamp(14px,4vmin,40px);display:grid;gap:clamp(8px,2vmin,18px);
+  box-shadow:0 0 60px -12px var(--wild);
+}
+.wildcard .wl{font-weight:700;letter-spacing:.3em;font-size:clamp(.8rem,2.6vmin,1.2rem)}
+.wildcard .wn{font-weight:700;text-transform:uppercase;font-size:clamp(2.4rem,12vmin,6.5rem);line-height:.95}
+.wildcard .wr{color:#fff;font-size:clamp(1.15rem,4.4vmin,2.2rem);line-height:1.2}
+.wildchip{
+  background:#000;border:2px solid var(--wild);border-radius:var(--r);padding:8px 12px;
+  font-size:clamp(.85rem,2.6vmin,1.2rem);color:#fff;text-align:left;
+}
+.wildchip b{color:var(--wild);text-transform:uppercase;letter-spacing:.06em}
+
+/* the secret card */
+.peek,.card{
+  border-radius:calc(var(--r)*1.2);color:#fff;border:3px solid rgba(255,255,255,.22);
+  min-height:clamp(120px,26vmin,260px);padding:14px;display:grid;place-items:center;position:relative;
+}
+.spicy.peek,.spicy.card{background:var(--spicy)} .unhinged.peek,.unhinged.card{background:var(--unhinged)}
+.peek{cursor:pointer;touch-action:none;overflow:hidden}
+.peek .back{
+  position:absolute;inset:0;display:grid;place-content:center;gap:4px;
+  background:repeating-linear-gradient(45deg,rgba(0,0,0,.72) 0 14px,rgba(0,0,0,.6) 14px 28px);
+}
+.peek .back strong{font-size:clamp(1.3rem,5.5vmin,2.6rem);text-transform:uppercase;letter-spacing:.06em}
+.peek .back span{font-size:clamp(.8rem,2.4vmin,1.1rem);opacity:.85}
+.peek .front{visibility:hidden}
+.peek.show .back{display:none}
+.peek.show .front{visibility:visible}
+.ctext{font-weight:700;font-size:clamp(1.7rem,7.5vmin,4rem);line-height:1.05;overflow-wrap:anywhere}
+.ctier{position:absolute;z-index:1;top:8px;left:12px;font-size:.72rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase;opacity:.9}
+
+/* timer */
+.timer{display:grid;gap:6px}
+#time{
+  font-weight:700;font-size:clamp(5.5rem,32vmin,15rem);line-height:.85;font-variant-numeric:tabular-nums;
+  letter-spacing:-.03em;
+}
+.timer.hot #time{color:var(--bad);animation:pulse 1s infinite}
+.timer.paused #time{opacity:.45}
+.bar{height:10px;border-radius:99px;background:var(--panel2);overflow:hidden}
+#barfill{height:100%;width:100%;background:var(--wild);border-radius:99px}
+.timer.hot #barfill{background:var(--bad)}
+@keyframes pulse{50%{transform:scale(1.06)}}
+@media (prefers-reduced-motion:reduce){.timer.hot #time{animation:none}}
+
+.note{
+  background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:10px 14px;
+  font-size:clamp(.95rem,3vmin,1.35rem);
+}
+.note.pen{border-color:var(--bad);color:#fecaca}
+.rulesline{font-size:clamp(.75rem,2.2vmin,1rem);color:var(--muted)}
+.win{color:var(--wild)}
+
+/* ---------- Nav ---------- */
+#nav{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+#nav button{
+  min-height:44px;border-radius:12px;background:var(--panel);border:1px solid var(--line);
+  font-size:.78rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);
+}
+#nav button:active{color:var(--text)}
+#nav button[data-armed]{background:var(--bad);color:#fff;border-color:var(--bad)}
+
+/* ---------- Forms ---------- */
+.form{display:grid;gap:12px;text-align:left}
+.form .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.form .three{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.form label{display:grid;gap:4px;font-size:.72rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);min-width:0}
+.form input,.form select,.form textarea{
+  width:100%;min-height:46px;border-radius:12px;border:2px solid var(--line);background:var(--panel);
+  padding:8px 10px;font-size:1rem;font-weight:700;letter-spacing:0;text-transform:none;
+}
+.form textarea{font-weight:400;resize:none;height:76px}
+.form .f0 input{border-color:var(--t0)} .form .f1 input{border-color:var(--t1)}
+
+/* ---------- Modal + gate ---------- */
+#modal,#gate{
+  position:fixed;inset:0;z-index:10;display:flex;
+  padding:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));
+}
+#modal{background:rgba(5,2,10,.82);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.sheet{
+  margin:auto;width:100%;max-width:640px;max-height:100%;overflow:auto;-webkit-overflow-scrolling:touch;
+  background:var(--bg);border:2px solid var(--line);border-radius:calc(var(--r)*1.2);padding:16px;display:grid;gap:14px;
+}
+.sheet h3{font-size:1.5rem;text-transform:uppercase;font-weight:700}
+.sheet .head{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.sheet .x{min-width:44px;min-height:44px;border-radius:50%;background:var(--panel2);font-size:1.2rem;font-weight:700}
+.sheet ul{padding-left:1.2em;display:grid;gap:6px;color:var(--text);text-align:left}
+.sheet p{color:var(--muted);text-align:left}
+.hist{list-style:none;padding:0!important}
+.hist li{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px 10px;display:grid;gap:2px}
+.hist .h1{font-size:.72rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.hist .h2{font-weight:700}
+.hist .h3{font-size:.9rem;color:var(--muted)}
+.tag{display:inline-block;border-radius:6px;padding:1px 6px;font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:#fff;vertical-align:middle}
+.tag.spicy{background:var(--spicy)} .tag.unhinged{background:var(--unhinged)} .tag.wild{background:#000;color:var(--wild);border:1px solid var(--wild)}
+
+#gate{
+  z-index:20;background:radial-gradient(80vmax 60vmax at 50% 0%,rgba(162,28,175,.35),transparent 65%),var(--bg);
+  overflow:auto;
+}
+#gate .view{max-width:560px}
+.badge18{
+  margin:0 auto;width:clamp(84px,22vmin,140px);aspect-ratio:1;border-radius:50%;display:grid;place-items:center;
+  border:5px solid var(--bad);color:var(--bad);font-weight:700;font-size:clamp(1.8rem,8vmin,3.2rem);
+}
+a.out{color:var(--muted);font-size:.95rem;padding:10px}
+
+/* ---------- Landscape: two columns ---------- */
+@media (orientation:landscape) and (min-width:640px){
+  .view.split{flex-direction:row;align-items:center;max-width:1280px;gap:calc(var(--pad)*1.6)}
+  .view.split>.col{flex:1 1 0}
+}
+/* ---------- Short landscape (phones on their side) ---------- */
+@media (orientation:landscape) and (max-height:560px){
+  #app{gap:6px;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto minmax(0,1fr)}
+  #board{grid-column:1/-1}
+  .team{grid-template-columns:minmax(0,1fr) auto;align-items:center;padding:3px 8px;gap:8px}
+  .tname{text-align:left}
+  .score{font-size:1.9rem;min-width:1.6em}
+  .adj{width:36px;height:36px;font-size:1.2rem}
+  .mid{grid-auto-flow:column;gap:6px;align-items:baseline}
+  .mid b{font-size:1.2rem}
+  #nav{grid-template-columns:1fr;grid-auto-rows:1fr;width:74px}
+  #nav button{font-size:.62rem;min-height:36px;padding:0 2px}
+  .view{max-width:none;gap:8px}
+  .view.split{gap:12px}
+  .view.split>.col{gap:8px}
+  h1{font-size:clamp(2rem,15vh,4rem)}
+  h2{font-size:clamp(1.4rem,10vh,2.6rem)}
+  #time{font-size:clamp(4rem,44vh,11rem)}
+  .peek,.card{min-height:clamp(72px,24vh,150px);padding:8px}
+  .ctext{font-size:clamp(1.3rem,9vh,2.6rem)}
+  .btn{min-height:46px;font-size:.95rem;padding:6px 10px}
+  .btn.big{min-height:54px;font-size:1.2rem}
+  .pile{padding:14px 8px}
+  .pile .pn{font-size:clamp(1.4rem,11vh,2.6rem)}
+  .wildcard{padding:12px 16px;gap:6px}
+  .wildcard .wn{font-size:clamp(1.8rem,15vh,4rem)}
+  .wildcard .wr{font-size:clamp(1rem,6.5vh,1.6rem)}
+  .wildchip{padding:5px 10px;font-size:.8rem}
+  .options{grid-template-columns:repeat(3,1fr)}
+  .option{font-size:1.15rem}
+  .badge18{width:72px;font-size:1.5rem;border-width:4px}
+  .form textarea{height:52px}
+}
+/* Big screens: let it breathe */
+@media (min-width:900px) and (min-height:700px){
+  .view{max-width:920px}
+  #time{font-size:clamp(8rem,34vmin,20rem)}
+  #board{max-width:1100px;width:100%;margin:0 auto}
+  #nav{max-width:640px;width:100%;margin:0 auto}
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <header id="board" aria-label="Scoreboard"></header>
+  <main id="stage"></main>
+  <nav id="nav">
+    <button data-a="history">History</button>
+    <button data-a="rules">Rules</button>
+    <button data-a="settings">Settings</button>
+    <button data-a="newgame" data-confirm="Sure?">New game</button>
+  </nav>
+</div>
+<div id="modal" hidden></div>
+<div id="gate" hidden></div>
+
+<script>
+(() => {
+'use strict';
+
+/* ================= Cards ================= */
+const SPICY = ["OnlyFans model","Walk of shame","Booty call","Thirst trap","Sugar daddy","Strip poker","Skinny dipping","Morning wood","Tinder date","Bachelor party","Stripper pole","Hickey","Sexting","Friends with benefits","Drunk dialing your ex","Boob job","Brazilian wax","Netflix and chill","Shotgunning a beer","Twerking","Lap dance","Nip slip","Wet T-shirt contest","Drunk Vegas wedding","Plumber's crack","Puking in an Uber","Edible kicking in","Keg stand","Daddy issues","Gym crush","Dad bod","Tequila body shot","Struggling with a bra clasp","Beer goggles","Situationship","Hangover from hell","Camel toe","Tramp stamp","Nipple piercing","Booty shorts","Bikini wax","Spin the bottle","Seven minutes in heaven","Speedo","Drunk crying in the bathroom","Hot tub hookup","Moaning in yoga class","Sex on the beach","Sexy librarian","Beer bong","Whiskey dick","Lingerie","Thong","Grinding at the club","Stripper glitter","Sugar mama","Drunk munchies at 3am","Hangover IV drip","Sexy firefighter calendar","Dirty dancing","Bachelorette penis straws","Lipstick on the collar","Wingwoman","Tinder Super Like","Rebound","Making out in the Uber","Drunk tattoo","Body glitter","Mankini","Shower beer","Hot neighbor","Bra on the ceiling fan","Boob sweat","Butt selfie","Pantsless Zoom call","Booty tattoo","Sexy nurse costume","Breastaurant","Swiping right on your coworker","Penis-shaped cake"];
+
+const UNHINGED = ["Gay porn","Dick pic","Unsolicited dick pic","Butt plug","Vibrator","Dildo","Threesome","Walking in on your parents","Furry convention","Foot fetish","Sex dungeon","Fleshlight","Pegging","Glory hole","Blue balls","Chlamydia","Plan B","Sex tape","MILF","Cougar","Sugar baby","Swingers party","Erection lasting 4+ hours","Roommate hears everything","Nudes in the family group chat","Your browser history","Edging","Daddy kink","Handcuffed to the bed","Premature ejaculation","Queef","Shart","Diarrhea on a first date","Hooking up with your ex's sibling","Pornhub Premium","Step-sibling stuck in the dryer","Mile High Club","Porn stache","Vibrator going off at work","Morning-after regret","Fake orgasm","Sex swing","Nipple clamps","Leather daddy","Crotch sweat","Getting caught on the Ring cam","Sexy Halloween costume","Wrong hole","Anal beads","Cock ring","Strap-on","Orgy","Golden shower","Spanking","Gimp suit","Ball gag","Cuck","Hall pass","Sex toy party","Penis pump","Micropenis","Feet pics for rent money","Sex robot","Herpes","Crabs","Condom broke","Pull-out game","Sexting your mom by accident","Walking in on your roommate","Dirty talk gone wrong","Sex in a tent","Hickey on your forehead","Accidental FaceTime during sex","69","Wet dream","Sex on a trampoline","Grandma's vibrator","Lube everywhere","Your Tinder match is your cousin","Male stripper named Thunder"];
+
+const WILD = [
+  ["Lefty Loosey","Draw with your non-dominant hand. Nail it and earn +1 bonus."],
+  ["Blind Artist","Eyes closed for the whole turn. Your team can yell directions."],
+  ["One-Line Wonder","Your finger can't leave the screen. One continuous line."],
+  ["Speed Round","You get 20 seconds. No pressure. (Pressure.)"],
+  ["Steal!","Both teams can guess. First correct shout takes the points."],
+  ["Shapes Only","Circles and straight lines only. Abstract art era."],
+  ["Enemy Pick","The other team picks your card from the Unhinged pile."],
+  ["Double Down","Whatever you score this turn counts double."],
+  ["Upside Down","Flip the iPad 180°. Draw it upside down."],
+  ["Nature Doc","The other team narrates your drawing like a wildlife documentary. Sexy voice mandatory."],
+  ["Body Double","A teammate may pose to help. No touching the iPad."],
+  ["Relay","Every teammate draws for 10 seconds, then passes the iPad."],
+  ["No Undo","The undo button and eraser are banned. Live with it."],
+  ["Moan Mode","You may make sounds while drawing, but only moans. Commit."],
+  ["Hot Seat","You choose the ONLY teammate allowed to guess."],
+  ["Drink or Draw","Hate your card? Take a shot and draw a new one."],
+  ["Elbow Grease","Draw with your elbow. Or your nose. Your call."],
+  ["Lap Artist","Draw the whole turn sitting on a teammate's lap."],
+  ["Strip Tax","Fail this turn and lose one item: shoe, sock, hat, or dignity."],
+  ["Truth or Dare","Fail and the other team gives you a truth or a dare."],
+  ["Shot Clock","Fail and the drawer takes a shot. (A sip is fine. We're not animals.)"],
+  ["British Accent","Your team must shout every guess in a British accent."],
+  ["Traitor","Draw for the OTHER team. Any points go to them."],
+  ["Dots Only","Pointillism era. Dots only, no lines."],
+  ["Sideways","Rotate the iPad 90° and draw it sideways."],
+  ["Hostage","Steal one player from the other team for the next round."],
+  ["Whisper Round","Guessers can only whisper. Raise your voice, lose 1 point."],
+  ["Two Artists","You and a teammate draw at the same time. Chaos encouraged."],
+  ["Pick Your Poison","The other team chooses Spicy or Unhinged for you."],
+  ["Encore","Score this turn and you go again immediately."],
+  ["Silent Disco","Everyone guessing has to dance the entire time."],
+  ["Dealer's Choice","Invent one rule for the other team's next turn."]
+];
+
+const TIERS = {
+  spicy:    {name:"Spicy",    pts:2, cards:SPICY},
+  unhinged: {name:"Unhinged", pts:3, cards:UNHINGED}
+};
+const DECK_SIZE = {spicy:SPICY.length, unhinged:UNHINGED.length, wild:WILD.length};
+
+/* ================= State ================= */
+const KEY = 'draw-or-die:v1';
+const fresh = () => ({
+  v:1, age:false, phase:'setup',
+  settings:{target:25, timer:60, wildEvery:3, names:['Team A','Team B'], rosters:[[],[]]},
+  scores:[0,0], decks:{}, last:{},
+  turnNo:1, team:0, drawerIdx:[0,0],
+  turn:null, history:[]
+});
+let S = load();
+
+function load(){
+  try{
+    const s = JSON.parse(localStorage.getItem(KEY));
+    if (s && s.v === 1) return Object.assign(fresh(), s, {settings:Object.assign(fresh().settings, s.settings)});
+  }catch(e){}
+  return fresh();
+}
+function save(){ try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){} }
+
+/* ================= Helpers ================= */
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const clamp = (n,lo,hi) => Math.min(hi, Math.max(lo, n));
+const tname = t => esc(S.settings.names[t] || (t ? 'Team B' : 'Team A'));
+const tspan = t => `<span class="c${t}">${tname(t)}</span>`;
+const wildName = () => S.turn && S.turn.wild != null ? WILD[S.turn.wild][0] : null;
+const isWild = n => wildName() === n;
+const cardText = () => TIERS[S.turn.tier].cards[S.turn.card];
+const other = t => 1 - t;
+/* Who is guessing for the main points, and who gets the steal. Traitor flips them. */
+const guessers = () => isWild('Traitor') ? other(S.team) : S.team;
+const stealers = () => other(guessers());
+function drawerName(team = S.team){
+  const r = S.settings.rosters[team] || [];
+  return r.length ? r[S.drawerIdx[team] % r.length] : null;
+}
+const whoDraws = () => { const d = drawerName(); return d ? `${esc(d)} <span class="c${S.team}">(${tname(S.team)})</span>` : tspan(S.team); };
+
+function shuffled(n){
+  const a = Array.from({length:n}, (_,i) => i);
+  for (let i = n-1; i > 0; i--){ const j = Math.floor(Math.random()*(i+1)); [a[i],a[j]] = [a[j],a[i]]; }
+  return a;
+}
+/* Draw from a pile. A card never repeats until its pile is empty, then it reshuffles. */
+function draw(deck){
+  let d = S.decks[deck];
+  if (!d || !d.length){
+    d = shuffled(DECK_SIZE[deck]);
+    if (d.length > 1 && d[d.length-1] === S.last[deck]) [d[0], d[d.length-1]] = [d[d.length-1], d[0]];
+    S.decks[deck] = d;
+  }
+  return (S.last[deck] = d.pop());
+}
+const pileLeft = deck => (S.decks[deck] && S.decks[deck].length) || DECK_SIZE[deck];
+
+/* ================= Sound, buzz, wake lock ================= */
+let ac = null;
+function audio(){
+  try{
+    ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+    if (ac.state === 'suspended') ac.resume();
+  }catch(e){}
+}
+function beep(freq, dur, delay = 0, type = 'square', vol = .22){
+  if (!ac) return;
+  try{
+    const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + delay;
+    o.type = type; o.frequency.value = freq;
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + dur);
+    o.connect(g).connect(ac.destination); o.start(t); o.stop(t + dur + .02);
+  }catch(e){}
+}
+const buzz = p => { try{ navigator.vibrate && navigator.vibrate(p); }catch(e){} };
+const sndWarn = () => { beep(880,.14); beep(880,.14,.22); buzz([160,90,160]); };
+const sndEnd  = () => { beep(196,.9,0,'sawtooth',.3); beep(147,.9,0,'square',.18); buzz([500,120,500]); };
+const sndTick = () => beep(660,.06,0,'square',.12);
+const sndGood = () => { beep(523,.1); beep(659,.1,.1); beep(784,.2,.2); };
+
+let lock = null;
+async function wake(on){
+  try{
+    if (on && !lock && navigator.wakeLock){ lock = await navigator.wakeLock.request('screen'); lock.addEventListener('release', () => lock = null); }
+    else if (!on && lock){ await lock.release(); lock = null; }
+  }catch(e){}
+}
+
+/* ================= Game flow ================= */
+function newGame(){
+  const keep = {age:S.age, settings:S.settings};
+  S = Object.assign(fresh(), keep);
+  beginTurn();
+}
+function beginTurn(){
+  S.turn = {wild:null, tier:null, card:null, options:null, dur:0, left:0, endsAt:null, shotUsed:false, b10:false};
+  const n = S.settings.wildEvery;
+  if (n > 0 && S.turnNo % n === 0){ S.turn.wild = draw('wild'); S.phase = 'wild'; }
+  else S.phase = 'pick';
+  commit();
+}
+function ackWild(){
+  if (isWild('Enemy Pick')){ S.turn.options = [draw('unhinged'), draw('unhinged'), draw('unhinged')]; S.phase = 'enemyPick'; }
+  else S.phase = 'pick';
+  commit();
+}
+function pickTier(t){ S.turn.tier = t; S.turn.card = draw(t); S.phase = 'reveal'; commit(); }
+function pickOption(i){
+  const opts = S.turn.options;
+  S.turn.tier = 'unhinged'; S.turn.card = opts[i];
+  /* unpicked cards go back to the bottom of the pile */
+  opts.forEach((c,k) => { if (k !== i) S.decks.unhinged.unshift(c); });
+  S.turn.options = null; S.phase = 'reveal'; commit();
+}
+function startTimer(){
+  const secs = isWild('Speed Round') ? 20 : S.settings.timer;
+  S.turn.dur = S.turn.left = secs * 1000;
+  S.turn.endsAt = Date.now() + S.turn.left;
+  S.turn.b10 = false; S.phase = 'draw'; wake(true); commit();
+}
+function pauseTimer(){
+  if (S.turn && S.turn.endsAt){ S.turn.left = Math.max(0, S.turn.endsAt - Date.now()); S.turn.endsAt = null; }
+}
+function togglePause(){
+  if (S.turn.endsAt) pauseTimer(); else { S.turn.endsAt = Date.now() + S.turn.left; wake(true); }
+  commit();
+}
+function newCard(shot){
+  if (S.phase === 'draw') pauseTimer();
+  S.turn.card = draw(S.turn.tier);
+  if (shot) S.turn.shotUsed = true;
+  commit();
+}
+function timeUp(){
+  S.turn.left = 0; S.turn.endsAt = null; S.phase = 'steal';
+  sndEnd(); commit();
+}
+/* winner: team index or null. kind: 'got' | 'stolen' | 'nope' */
+function finish(winner, kind){
+  pauseTimer();
+  const w = wildName();
+  const snap = JSON.parse(JSON.stringify({phase:S.phase, turn:S.turn, team:S.team, turnNo:S.turnNo, drawerIdx:S.drawerIdx, decks:S.decks, last:S.last}));
+  let pts = 0;
+  const deltas = [0,0];
+  if (winner != null){
+    pts = kind === 'stolen' ? 1 : TIERS[S.turn.tier].pts;
+    if (kind === 'got' && w === 'Lefty Loosey') pts += 1;
+    if (w === 'Double Down') pts *= 2;
+    deltas[winner] = pts;
+    S.scores[winner] += pts;
+  }
+  const scored = kind === 'got' && winner === (w === 'Steal!' ? S.team : guessers());
+  S.history.push({n:S.turnNo, team:S.team, drawer:drawerName(), wild:w, tier:S.turn.tier, card:cardText(), kind, winner, pts, deltas, scored, snap});
+  S.history.slice(0, -40).forEach(h => delete h.snap);
+  S.phase = 'result'; wake(false);
+  if (winner != null) sndGood();
+  commit();
+}
+function nextTurn(){
+  const last = S.history[S.history.length-1];
+  const encore = last && last.n === S.turnNo && last.wild === 'Encore' && last.scored;
+  S.drawerIdx[S.team]++; S.turnNo++;
+  if (!encore) S.team = other(S.team);
+  beginTurn();
+}
+function undo(){
+  const e = S.history.pop();
+  if (!e) return;
+  S.scores[0] -= e.deltas[0]; S.scores[1] -= e.deltas[1];
+  if (e.snap){
+    Object.assign(S, e.snap);
+    if (S.turn) S.turn.endsAt = null;
+  }
+  closeModal(); commit();
+}
+function leader(){
+  const [a,b] = S.scores;
+  if (Math.max(a,b) < S.settings.target || a === b) return null;
+  return a > b ? 0 : 1;
+}
+
+/* ================= Rendering ================= */
+function commit(){ save(); render(); }
+
+function renderBoard(){
+  const playing = S.phase !== 'setup';
+  const team = t => `
+    <section class="team t${t} ${playing && S.team === t ? 'active' : ''}">
+      <div class="tname">${tname(t)}</div>
+      <div class="trow">
+        <button class="adj" data-a="adj" data-t="${t}" data-d="-1" aria-label="${tname(t)} minus one">−</button>
+        <div class="score" aria-live="polite">${S.scores[t]}</div>
+        <button class="adj" data-a="adj" data-t="${t}" data-d="1" aria-label="${tname(t)} plus one">+</button>
+      </div>
+    </section>`;
+  $('board').innerHTML = team(0) +
+    `<div class="mid"><small>First to</small><b>${S.settings.target}</b><small>${playing ? 'Turn ' + S.turnNo : 'Draw or Die'}</small></div>` +
+    team(1);
+}
+
+const wildChip = () => S.turn && S.turn.wild != null
+  ? `<div class="wildchip"><b>Wild · ${esc(WILD[S.turn.wild][0])}</b> — ${esc(WILD[S.turn.wild][1])}</div>` : '';
+
+function peekCard(){
+  const t = S.turn.tier;
+  return `<div class="peek ${t}" id="peek" tabindex="0" role="button" aria-label="Hold to peek at the card">
+    <span class="ctier">${TIERS[t].name} · ${TIERS[t].pts} pts</span>
+    <div class="front ctext">${esc(cardText())}</div>
+    <div class="back"><strong>Hold to peek</strong><span>Drawer's eyes only 👀</span></div>
+  </div>`;
+}
+function cardButtons(){
+  let h = `<button class="btn ghost" data-a="skip">Skip card</button>`;
+  if (isWild('Drink or Draw') && !S.turn.shotUsed) h += `<button class="btn ghost" data-a="shot">🥃 Take a shot, new card</button>`;
+  return h;
+}
+function settingsForm(){
+  const s = S.settings;
+  const opts = [[0,'Off'],[1,'Every turn'],[2,'Every 2nd turn'],[3,'Every 3rd turn'],[4,'Every 4th turn'],[5,'Every 5th turn'],[6,'Every 6th turn']];
+  return `<div class="form" id="form">
+    <div class="two">
+      <label class="f0">Team 1 name<input data-s="name0" maxlength="18" value="${esc(s.names[0])}" autocomplete="off"></label>
+      <label class="f1">Team 2 name<input data-s="name1" maxlength="18" value="${esc(s.names[1])}" autocomplete="off"></label>
+    </div>
+    <div class="two">
+      <label>Team 1 players (optional)<textarea data-s="roster0" placeholder="Names, comma separated">${esc((s.rosters[0]||[]).join(', '))}</textarea></label>
+      <label>Team 2 players (optional)<textarea data-s="roster1" placeholder="Names, comma separated">${esc((s.rosters[1]||[]).join(', '))}</textarea></label>
+    </div>
+    <div class="three">
+      <label>Target score<input data-s="target" type="number" inputmode="numeric" min="1" max="999" value="${s.target}"></label>
+      <label>Timer (sec)<input data-s="timer" type="number" inputmode="numeric" min="5" max="600" step="5" value="${s.timer}"></label>
+      <label>Wild cards<select data-s="wildEvery">${opts.map(([v,l]) => `<option value="${v}" ${v === s.wildEvery ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+    </div>
+  </div>`;
+}
+
+const views = {
+  setup: () => `<div class="view">
+      <h1>Draw<br>or Die</h1>
+      <p class="lead">Two teams. One iPad. Zero dignity.</p>
+      ${settingsForm()}
+      <button class="btn primary big" data-a="start">Start game</button>
+    </div>`,
+
+  wild: () => { const [n,r] = WILD[S.turn.wild]; return `<div class="view split">
+      <div class="col" style="flex:1.6 1 0">
+        <div class="wildcard"><div class="wl">⚡ WILD CARD ⚡</div><div class="wn">${esc(n)}</div><div class="wr">${esc(r)}</div></div>
+      </div>
+      <div class="col">
+        <div class="eyebrow">This turn only · <b>${whoDraws()}</b> draws</div>
+        <button class="btn primary big" data-a="ackWild">Got it</button>
+      </div>
+    </div>`; },
+
+  pick: () => { const poison = isWild('Pick Your Poison'); return `<div class="view">
+      <div class="eyebrow">Turn ${S.turnNo} · <b>${whoDraws()}</b> is drawing</div>
+      ${wildChip()}
+      <h2>${poison ? `${tspan(other(S.team))}, pick their poison` : 'Pick your pile'}</h2>
+      <div class="piles">
+        <button class="pile spicy" data-a="pick" data-t="spicy"><span class="pn">Spicy</span><span class="pp">2 pts</span><span class="pl">${pileLeft('spicy')} left</span></button>
+        <button class="pile unhinged" data-a="pick" data-t="unhinged"><span class="pn">Unhinged</span><span class="pp">3 pts</span><span class="pl">${pileLeft('unhinged')} left</span></button>
+      </div>
+      <p class="rulesline">No letters, numbers or symbols. No talking, mouthing or pointing at real things. Gestures at the drawing are fine.</p>
+    </div>`; },
+
+  enemyPick: () => `<div class="view">
+      ${wildChip()}
+      <h2>${tspan(other(S.team))}: pick their card</h2>
+      <p class="lead">${tspan(S.team)} guessers, look away. The drawer sees it next.</p>
+      <div class="options">${S.turn.options.map((c,i) => `<button class="option" data-a="option" data-i="${i}">${esc(UNHINGED[c])}</button>`).join('')}</div>
+    </div>`,
+
+  reveal: () => `<div class="view split">
+      <div class="col">
+        <div class="eyebrow">Hand the phone to <b>${whoDraws()}</b></div>
+        ${wildChip()}
+        ${peekCard()}
+      </div>
+      <div class="col">
+        <button class="btn primary big" data-a="startTimer">Start ${isWild('Speed Round') ? 20 : S.settings.timer}s timer</button>
+        <div class="btns">${cardButtons()}</div>
+      </div>
+    </div>`,
+
+  draw: () => {
+    const paused = !S.turn.endsAt, g = guessers();
+    const got = isWild('Steal!')
+      ? `<button class="btn big t0" data-a="got" data-t="0">${tname(0)} got it</button><button class="btn big t1" data-a="got" data-t="1">${tname(1)} got it</button>`
+      : `<button class="btn good big wide" data-a="got" data-t="${g}">Got it!</button>`;
+    return `<div class="view split">
+      <div class="col">
+        <div class="eyebrow"><b>${whoDraws()}</b> draws · ${isWild('Steal!') ? 'everyone guesses' : tspan(g) + ' guesses'}</div>
+        ${wildChip()}
+        <div class="timer ${paused ? 'paused' : ''}" id="timer"><div id="time" role="timer">0</div><div class="bar"><div id="barfill"></div></div></div>
+      </div>
+      <div class="col">
+        ${peekCard()}
+        <div class="btns">
+          ${got}
+          <button class="btn ${paused ? 'primary' : ''}" data-a="pause">${paused ? '▶ Resume' : '❚❚ Pause'}</button>
+          ${cardButtons()}
+          <button class="btn bad wide slim" data-a="giveup" data-confirm="End turn?">Give up</button>
+        </div>
+      </div>
+    </div>`; },
+
+  steal: () => {
+    const all = isWild('Steal!'), st = stealers(), worth = isWild('Double Down') ? 2 : 1;
+    return `<div class="view split">
+      <div class="col">
+        <h1 style="color:var(--bad)">Time!</h1>
+        ${all ? `<p class="lead">Did anyone shout it at the buzzer?</p>`
+              : `<h2>${tspan(st)}: one steal guess</h2><p class="lead">Worth ${worth} point${worth > 1 ? 's' : ''}. One guess. Make it count.</p>`}
+      </div>
+      <div class="col">
+        ${wildChip()}
+        <div class="btns">
+          ${all ? `<button class="btn big t0" data-a="got" data-t="0">${tname(0)}</button><button class="btn big t1" data-a="got" data-t="1">${tname(1)}</button>
+                   <button class="btn bad wide" data-a="nope">Nobody</button>`
+                : `<button class="btn good big" data-a="stolen">Stolen</button><button class="btn bad big" data-a="nope">Nope</button>`}
+        </div>
+      </div>
+    </div>`; },
+
+  result: () => {
+    const e = S.history[S.history.length-1], win = leader();
+    if (!e) return views.pick();
+    const other_ = other(e.team);
+    let head, sub = '';
+    if (e.kind === 'got'){
+      head = `<span class="c${e.winner}">+${e.pts} ${tname(e.winner)}</span>`;
+      if (e.wild === 'Traitor') sub = 'Traitor! The points go to the other side.';
+      else if (e.wild === 'Lefty Loosey') sub = 'Includes the +1 lefty bonus.';
+      else if (e.wild === 'Double Down') sub = 'Doubled down. Doubled up.';
+      else if (e.wild === 'Steal!' && e.winner !== e.team) sub = 'Snatched right out from under them.';
+      else sub = 'Nailed it.';
+    } else if (e.kind === 'stolen'){
+      head = `Stolen! <span class="c${e.winner}">+${e.pts} ${tname(e.winner)}</span>`;
+    } else { head = 'Nobody scores'; sub = 'A moment of silence for that drawing.'; }
+
+    const notes = [];
+    if (e.wild){
+      const pen = {
+        'Strip Tax': 'Strip Tax: the drawer loses one item. Shoe, sock, hat, or dignity.',
+        'Truth or Dare': `Truth or Dare: ${tname(other_)} gives the drawer a truth or a dare.`,
+        'Shot Clock': 'Shot Clock: the drawer takes a shot. (A sip is fine.)'
+      }[e.wild];
+      const always = {
+        'Hostage': `Hostage: ${tname(e.team)} steals one player from ${tname(other_)} for the next round.`,
+        "Dealer's Choice": `Dealer's Choice: ${tname(e.team)} invents one rule for ${tname(other_)}'s next turn.`,
+        'Whisper Round': 'Whisper Round: anyone raise their voice? Dock a point with the − button.',
+        'Encore': e.scored ? `Encore! ${tname(e.team)} goes again right away.` : null
+      }[e.wild];
+      if (pen && !e.scored) notes.push(`<div class="note pen">${pen}</div>`);
+      if (always) notes.push(`<div class="note">${always}</div>`);
+    }
+    return `<div class="view split">
+      <div class="col">
+        ${win != null ? `<h1 class="win">🏆 ${tname(win)} wins!</h1>` : ''}
+        <h2>${head}</h2>
+        ${sub ? `<p class="lead">${sub}</p>` : ''}
+        <div class="card ${e.tier}"><span class="ctier">${TIERS[e.tier].name} · it was</span><div class="ctext">${esc(e.card)}</div></div>
+      </div>
+      <div class="col">
+        ${notes.join('')}
+        ${win != null
+          ? `<button class="btn primary big" data-a="newgame" data-confirm="Start over?">New game</button>
+             <button class="btn" data-a="next">Keep playing</button>`
+          : `<button class="btn primary big" data-a="next">Next turn</button>`}
+        <button class="btn ghost" data-a="undo" data-confirm="Undo this result?">↩ Undo</button>
+      </div>
+    </div>`; }
+};
+
+function render(){
+  renderBoard();
+  $('stage').innerHTML = (views[S.phase] || views.setup)();
+  $('stage').scrollTop = 0;
+  $('nav').hidden = S.phase === 'setup';
+  renderGate();
+  if (S.phase === 'draw') paintTimer();
+}
+function renderGate(){
+  const g = $('gate');
+  g.hidden = !!S.age;
+  if (!S.age && !g.firstChild) g.innerHTML = `<div class="view split">
+      <div class="col"><div class="badge18">18+</div>
+      <h1>Draw<br>or Die</h1></div>
+      <div class="col"><p class="lead"><b style="color:var(--text)">Adults only.</b> This party game is crude, explicit and deeply immature. If that's not you, or you're under 18, turn back now.</p>
+      <button class="btn primary big" data-a="age">I'm 18+</button>
+      <a class="out" href="/">Get me out of here</a></div>
+    </div>`;
+}
+
+/* ================= Timer loop ================= */
+let lastSec = null;
+function paintTimer(){
+  const t = S.turn, el = $('time');
+  if (!el || !t) return;
+  const left = t.endsAt ? Math.max(0, t.endsAt - Date.now()) : t.left;
+  const sec = Math.ceil(left / 1000);
+  if (el.textContent !== String(sec)) el.textContent = sec;
+  $('barfill').style.width = (t.dur ? clamp(left / t.dur * 100, 0, 100) : 0) + '%';
+  $('timer').classList.toggle('hot', left <= 10000);
+  return {left, sec};
+}
+setInterval(() => {
+  if (S.phase !== 'draw' || !S.turn || !S.turn.endsAt) return;
+  const r = paintTimer();
+  if (!r) return;
+  if (r.left <= 0) return timeUp();
+  if (r.left <= 10000 && !S.turn.b10){
+    S.turn.b10 = true; save();
+    if (S.turn.dur > 10000) sndWarn();
+  }
+  if (r.sec <= 3 && r.sec !== lastSec) sndTick();
+  lastSec = r.sec;
+}, 100);
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden && S.phase === 'draw' && S.turn && S.turn.endsAt) wake(true);
+});
+
+/* ================= Modals ================= */
+function openModal(title, body){
+  $('modal').innerHTML = `<div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(title)}">
+    <div class="head"><h3>${esc(title)}</h3><button class="x" data-a="close" aria-label="Close">✕</button></div>${body}</div>`;
+  $('modal').hidden = false;
+}
+function closeModal(){ $('modal').hidden = true; $('modal').innerHTML = ''; }
+
+function showHistory(){
+  const items = S.history.slice().reverse().map(e => {
+    const res = e.kind === 'got' ? `✅ +${e.pts} ${tname(e.winner)}` : e.kind === 'stolen' ? `🦹 Stolen, +${e.pts} ${tname(e.winner)}` : '❌ Nobody scored';
+    return `<li>
+      <div class="h1">Turn ${e.n} · <span class="c${e.team}">${tname(e.team)}</span>${e.drawer ? ' · ' + esc(e.drawer) : ''}</div>
+      <div class="h2"><span class="tag ${e.tier}">${TIERS[e.tier].name}</span> ${esc(e.card)}</div>
+      <div class="h3">${res}${e.wild ? ` · <span class="tag wild">${esc(e.wild)}</span>` : ''}</div>
+    </li>`; }).join('');
+  openModal('Turn history', (S.history.length
+    ? `<button class="btn bad" data-a="undo" data-confirm="Tap again to undo">↩ Undo last turn</button><ul class="hist">${items}</ul>`
+    : `<p>No turns yet. Go embarrass yourselves.</p>`));
+}
+function showRules(){
+  openModal('Rules', `
+    <ul>
+      <li>Two teams take turns. Each team rotates its drawer.</li>
+      <li>Pick a pile: <span class="tag spicy">Spicy</span> is 2 points, <span class="tag unhinged">Unhinged</span> is 3.</li>
+      <li>Only the drawer sees the card. Hold the card to peek, then start the timer.</li>
+      <li>Team guesses it in time: tap <b>Got it</b> for the card's points.</li>
+      <li>Time runs out: the other team gets <b>one</b> steal guess for 1 point.</li>
+      <li>Every few turns a <span class="tag wild">Wild</span> card changes the rules for that turn only.</li>
+      <li>First team to ${S.settings.target} wins.</li>
+    </ul>
+    <h3>Rules of the pen</h3>
+    <ul>
+      <li>No letters, numbers or symbols.</li>
+      <li>No talking, mouthing or pointing at real objects or people.</li>
+      <li>Gestures at the drawing are fine.</li>
+    </ul>
+    <button class="btn primary" data-a="close">Back to the game</button>`);
+}
+function showSettings(){
+  openModal('Settings', settingsForm() + `<p>Changes save as you type. A new timer length applies from the next turn.</p><button class="btn primary" data-a="close">Done</button>`);
+}
+
+/* ================= Events ================= */
+const actions = {
+  age(){ S.age = true; commit(); },
+  start(){ newGame(); },
+  newgame(){ closeModal(); newGame(); },
+  ackWild, startTimer,
+  pick: b => pickTier(b.dataset.t),
+  option: b => pickOption(+b.dataset.i),
+  pause: togglePause,
+  skip: () => newCard(false),
+  shot: () => newCard(true),
+  got: b => finish(+b.dataset.t, 'got'),
+  giveup(){ pauseTimer(); timeUp(); },
+  stolen: () => finish(stealers(), 'stolen'),
+  nope: () => finish(null, 'nope'),
+  next: nextTurn,
+  undo,
+  adj(b){ S.scores[+b.dataset.t] += +b.dataset.d; commit(); },
+  history: showHistory, rules: showRules, settings: showSettings,
+  close(){ closeModal(); render(); }
+};
+
+document.addEventListener('click', ev => {
+  const b = ev.target.closest('[data-a]');
+  if (!b) { if (ev.target.id === 'modal') actions.close(); return; }
+  audio();
+  /* two-tap confirm for destructive buttons */
+  if (b.dataset.confirm && !b.dataset.armed){
+    const old = b.innerHTML;
+    b.dataset.armed = '1'; b.textContent = b.dataset.confirm;
+    setTimeout(() => { if (b.isConnected){ delete b.dataset.armed; b.innerHTML = old; } }, 2500);
+    return;
+  }
+  const fn = actions[b.dataset.a];
+  if (fn) fn(b);
+});
+
+/* live settings */
+function readSettings(el){
+  const s = S.settings, k = el.dataset.s, v = el.value;
+  const list = x => x.split(/[,\n]/).map(n => n.trim()).filter(Boolean).slice(0, 20);
+  if (k === 'name0') s.names[0] = v.trim() || 'Team A';
+  else if (k === 'name1') s.names[1] = v.trim() || 'Team B';
+  else if (k === 'roster0') s.rosters[0] = list(v);
+  else if (k === 'roster1') s.rosters[1] = list(v);
+  else if (k === 'target') s.target = clamp(parseInt(v,10) || 25, 1, 999);
+  else if (k === 'timer') s.timer = clamp(parseInt(v,10) || 60, 5, 600);
+  else if (k === 'wildEvery') s.wildEvery = clamp(parseInt(v,10) || 0, 0, 6);
+  save(); renderBoard();
+}
+document.addEventListener('input', ev => { if (ev.target.dataset && ev.target.dataset.s) readSettings(ev.target); });
+
+/* hold to peek (touch, mouse, or hold Space) */
+const peekOn = on => { const p = $('peek'); if (p) p.classList.toggle('show', on); };
+document.addEventListener('pointerdown', ev => {
+  const p = ev.target.closest && ev.target.closest('#peek');
+  if (!p) return;
+  ev.preventDefault(); audio();
+  try{ p.setPointerCapture(ev.pointerId); }catch(e){}
+  peekOn(true);
+});
+['pointerup','pointercancel'].forEach(t => document.addEventListener(t, () => peekOn(false)));
+window.addEventListener('blur', () => peekOn(false));
+document.addEventListener('contextmenu', ev => { if (ev.target.closest && ev.target.closest('#peek')) ev.preventDefault(); });
+const typing = () => /^(INPUT|TEXTAREA|SELECT|BUTTON)$/.test(document.activeElement.tagName);
+document.addEventListener('keydown', ev => {
+  if (ev.key === 'Escape' && !$('modal').hidden) return actions.close();
+  if (ev.code === 'Space' && $('peek') && $('modal').hidden && !typing()){ ev.preventDefault(); peekOn(true); }
+});
+document.addEventListener('keyup', ev => { if (ev.code === 'Space') peekOn(false); });
+
+/* ================= Boot ================= */
+if (S.phase === 'draw' && S.turn && S.turn.endsAt && S.turn.endsAt <= Date.now()){ S.turn.left = 0; S.turn.endsAt = null; S.phase = 'steal'; }
+render();
+})();
+</script>
+</body>
+</html>
