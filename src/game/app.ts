@@ -96,7 +96,6 @@ const actions: Record<string, (button: HTMLElement) => void> = {
   startTimer: () => game.startTimer(state, now()),
   pause: () => (game.isRunning(state) ? game.pause(state, now()) : game.resume(state, now())),
   skip: () => { game.swapCard(state, now()); dealing = true; },
-  shot: () => { game.swapCard(state, now(), true); dealing = true; },
   giveUp: () => { game.pause(state, now()); game.timeUp(state); cues.end(); },
   got: (b) => { game.finish(state, 'got', teamOf(b), now()); scoreCue(); },
   stolen: () => { game.finish(state, 'stolen', game.stealers(state), now()); scoreCue(); },

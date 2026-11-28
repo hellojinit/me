@@ -4,9 +4,8 @@ export type Tier = 'regular' | 'spicy' | 'unhinged';
 
 /** Wild cards whose rule changes what the app does (or what it reminds people of). */
 export type WildFx =
-  | 'lefty' | 'speed' | 'steal' | 'enemyPick' | 'double' | 'drinkOrDraw'
-  | 'stripTax' | 'truthOrDare' | 'shotClock' | 'traitor' | 'hostage'
-  | 'whisper' | 'poison' | 'encore' | 'dealersChoice';
+  | 'speed' | 'steal' | 'enemyPick' | 'double' | 'truthOrDare'
+  | 'traitor' | 'hostage' | 'encore' | 'dealersChoice';
 
 export interface WildCard {
   name: string;
@@ -15,7 +14,7 @@ export interface WildCard {
 }
 
 /** Everyday prompts with nothing rude about them, for an easier turn. */
-export const REGULAR: readonly string[] = [
+const REGULAR: readonly string[] = [
   'Traffic jam', 'Karaoke night', 'Brain freeze', 'Flat tire', 'Sunburn', 'Food coma',
   'Selfie stick', 'Road trip', 'Jet lag', 'Photobomb', 'Blind date', 'Hot air balloon',
   'Roller coaster', 'Pizza delivery', 'Bad haircut', 'Wedding cake', 'Moving day', 'Group chat',
@@ -32,7 +31,7 @@ export const REGULAR: readonly string[] = [
   'Sweet tooth', 'Lost keys', 'Rush hour', 'Speeding ticket', 'Window shopping', 'Tourist trap',
 ];
 
-export const SPICY: readonly string[] = [
+const SPICY: readonly string[] = [
   'OnlyFans model', 'Walk of shame', 'Booty call', 'Thirst trap', 'Sugar daddy', 'Strip poker',
   'Skinny dipping', 'Morning wood', 'Tinder date', 'Bachelor party', 'Stripper pole', 'Hickey',
   'Sexting', 'Friends with benefits', 'Drunk dialing your ex', 'Boob job', 'Brazilian wax',
@@ -51,7 +50,7 @@ export const SPICY: readonly string[] = [
   'Sexy nurse costume', 'Breastaurant', 'Swiping right on your coworker', 'Penis-shaped cake',
 ];
 
-export const UNHINGED: readonly string[] = [
+const UNHINGED: readonly string[] = [
   'Gay porn', 'Dick pic', 'Unsolicited dick pic', 'Butt plug', 'Vibrator', 'Dildo', 'Threesome',
   'Walking in on your parents', 'Furry convention', 'Foot fetish', 'Sex dungeon', 'Fleshlight',
   'Pegging', 'Glory hole', 'Blue balls', 'Chlamydia', 'Plan B', 'Sex tape', 'MILF', 'Cougar',
@@ -72,7 +71,7 @@ export const UNHINGED: readonly string[] = [
 ];
 
 export const WILD: readonly WildCard[] = [
-  { name: 'Lefty Loosey', rule: 'Draw with your non-dominant hand. Nail it and earn +1 bonus.', fx: 'lefty' },
+  { name: 'Lefty Loosey', rule: 'Draw with your non-dominant hand.' },
   { name: 'Blind Artist', rule: 'Eyes closed for the whole turn. Your team can yell directions.' },
   { name: 'One-Line Wonder', rule: "Your finger can't leave the screen. One continuous line." },
   { name: 'Speed Round', rule: 'You get 30 seconds. No pressure. (Pressure.)', fx: 'speed' },
@@ -81,7 +80,7 @@ export const WILD: readonly WildCard[] = [
   { name: 'Double Down', rule: 'Whatever you score this turn counts double.', fx: 'double' },
   { name: 'Upside Down', rule: 'Flip the iPad 180°. Draw it upside down.' },
   { name: 'Body Double', rule: 'A teammate may pose to help. No touching the iPad.' },
-  { name: 'Relay', rule: '2 teammates draws for 10 seconds, then passes the iPad.' },
+  { name: 'Relay', rule: 'Two teammates each draw for 10 seconds, then pass the iPad.' },
   { name: 'No Undo', rule: 'The undo button and eraser are banned. Live with it.' },
   { name: 'Hot Seat', rule: 'You choose the ONLY teammate allowed to guess.' },
   { name: 'Elbow Grease', rule: 'Draw with your elbow. Or your nose. Your call.' },

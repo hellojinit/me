@@ -33,7 +33,6 @@ export interface Turn {
   duration: number;
   left: number;
   endsAt: number | null;
-  shotUsed: boolean;
   warned: boolean;
 }
 
@@ -79,12 +78,13 @@ export interface GameState {
 }
 
 export const LIMITS = {
-  target: { min: 1, max: 999, fallback: 25 },
+  target: { min: 1, max: 999, fallback: 15 },
   timer: { min: 5, max: 600, fallback: 60 },
   wildEvery: { min: 0, max: 6, fallback: 3 },
 } as const;
 
-const SPEED_ROUND_SECONDS = 20;
+/** Turn length under the Speed Round Wild card. Keep in step with that card's text. */
+export const SPEED_ROUND_SECONDS = 30;
 const ENEMY_PICK_OPTIONS = 4;
 const WARN_AT_MS = 10_000;
 const UNDO_DEPTH = 40;
@@ -105,7 +105,7 @@ const clamp = (n: number, min: number, max: number) => Math.min(max, Math.max(mi
 const clone = <T>(value: T): T => JSON.parse(JSON.stringify(value));
 export const otherTeam = (team: TeamId): TeamId => (team === 0 ? 1 : 0);
 
-export function defaultSettings(): Settings {
+function defaultSettings(): Settings {
   return {
     target: LIMITS.target.fallback,
     timer: LIMITS.timer.fallback,
@@ -170,7 +170,6 @@ export function pointsFor(s: GameState, outcome: Outcome): number {
   if (outcome === 'nope' || !tier) return 0;
   const fx = wildFx(s);
   let points = outcome === 'stolen' ? 1 : TIERS[tier].points;
-  if (outcome === 'got' && fx === 'lefty') points += 1;
   if (fx === 'double') points *= 2;
   return points;
 }
@@ -231,7 +230,7 @@ export function newGame(s: GameState): void {
 function beginTurn(s: GameState): void {
   s.turn = {
     wild: null, tier: null, card: null, options: null,
-    duration: 0, left: 0, endsAt: null, shotUsed: false, warned: false,
+    duration: 0, left: 0, endsAt: null, warned: false,
   };
   s.phase = 'pick';
   syncWild(s);
@@ -290,9 +289,8 @@ export function pickOption(s: GameState, index: number): void {
 
 /** True while the drawer may still swap to a different pile. */
 export function canSwitchTier(s: GameState): boolean {
-  const fx = wildFx(s);
-  // Under these Wild cards the other team made the choice, so it stands.
-  return s.phase === 'reveal' && fx !== 'enemyPick' && fx !== 'poison';
+  // Under Enemy Pick the other team chose the card, so it stands.
+  return s.phase === 'reveal' && wildFx(s) !== 'enemyPick';
 }
 
 /** Change of heart before the timer starts: trade the card for one from another pile. */
@@ -323,14 +321,12 @@ export function resume(s: GameState, now: number): void {
   t.endsAt = now + t.left;
 }
 
-/** Swap the current card for a new one. `shot` spends the Drink or Draw swap. */
-export function swapCard(s: GameState, now: number, shot = false): void {
+/** Skip the current card for another from the same pile. */
+export function swapCard(s: GameState, now: number): void {
   const t = s.turn;
   if ((s.phase !== 'reveal' && s.phase !== 'draw') || !t || !t.tier) return;
-  if (shot && (wildFx(s) !== 'drinkOrDraw' || t.shotUsed)) return;
   pause(s, now); // give the drawer a moment to read the new card
   t.card = drawCard(s, t.tier);
-  if (shot) t.shotUsed = true;
 }
 
 /** The timer hit zero (or the drawer gave up): on to the steal. */

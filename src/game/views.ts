@@ -83,14 +83,11 @@ function openCard(s: GameState): Safe {
     </div>`;
 }
 
-function swapButtons(s: GameState): Safe {
-  const shot = wildFx(s) === 'drinkOrDraw' && !s.turn!.shotUsed;
-  return html`
-    <button class="btn" data-action="skip">Skip card</button>
-    ${shot && html`<button class="btn" data-action="shot">Take a shot, new card</button>`}`;
+function skipButton(): Safe {
+  return html`<button class="btn" data-action="skip">Skip card</button>`;
 }
 
-export function settingsForm(s: GameState): Safe {
+function settingsForm(s: GameState): Safe {
   const { names, target, timer, wildEvery } = s.settings;
   const frequencies = ['Off', 'Every turn', 'Every 2nd turn', 'Every 3rd turn', 'Every 4th turn', 'Every 5th turn', 'Every 6th turn'];
   return html`
@@ -132,7 +129,6 @@ const screens: Record<Phase, (s: GameState) => Safe> = {
     </div>`,
 
   pick: (s) => {
-    const poison = wildFx(s) === 'poison';
     const pile = (tier: Tier) => html`
       <button class="pile ${tier}" data-action="pick" data-tier="${tier}">
         <span class="pile-name">${TIERS[tier].label}</span>
@@ -142,7 +138,7 @@ const screens: Record<Phase, (s: GameState) => Safe> = {
       <div class="view">
         <header class="masthead">
           <p class="kicker">${team(s, s.team)} is drawing</p>
-          <h2 class="heading">${poison ? `${team(s, otherTeam(s.team))}, choose their pile` : 'Pick a pile'}</h2>
+          <h2 class="heading">Pick a pile</h2>
         </header>
         <div class="piles">${TIER_ORDER.map(pile)}</div>
       </div>`;
@@ -168,7 +164,7 @@ const screens: Record<Phase, (s: GameState) => Safe> = {
       </div>
       <div class="col">
         <button class="btn primary large" data-action="startTimer">Start ${turnSeconds(s)}s timer</button>
-        <div class="btn-row">${swapButtons(s)}</div>
+        ${skipButton()}
         ${canSwitchTier(s) && html`
           <div class="btn-row">
             ${TIER_ORDER.filter((tier) => tier !== s.turn!.tier).map((tier) => html`
@@ -202,7 +198,7 @@ const screens: Record<Phase, (s: GameState) => Safe> = {
             : html`<button class="btn primary large" data-action="got" data-team="${guessers(s)}">Got it</button>`}
           <div class="btn-row">
             <button class="btn" data-action="pause">${paused ? 'Resume' : 'Pause'}</button>
-            ${swapButtons(s)}
+            ${skipButton()}
             <button class="btn" data-action="giveUp" data-confirm="End the turn?">Give up</button>
           </div>
         </div>
@@ -298,16 +294,12 @@ function resultNotes(s: GameState, e: HistoryEntry): string[] {
   const them = team(s, otherTeam(e.team));
   const failed = !e.scored;
   switch (e.fx) {
-    case 'lefty': return e.scored ? ['Includes the +1 bonus.'] : [];
     case 'double': return e.winner != null ? ['Points doubled.'] : [];
     case 'traitor': return e.outcome === 'got' ? [`The points go to ${them}.`] : [];
     case 'encore': return e.scored ? [`${us} goes again right away.`] : [];
-    case 'stripTax': return failed ? ['The drawer loses one item. Shoe, sock, hat, or dignity.'] : [];
     case 'truthOrDare': return failed ? [`${them} gives the drawer a truth or a dare.`] : [];
-    case 'shotClock': return failed ? ['The drawer takes a shot. A sip is fine.'] : [];
     case 'hostage': return [`${us} steals one player from ${them} for the next round.`];
     case 'dealersChoice': return [`${us} invents one rule for ${them}'s next turn.`];
-    case 'whisper': return ['If anyone raised their voice, take a point off with the − button.'];
     default: return [];
   }
 }
