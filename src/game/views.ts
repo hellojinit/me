@@ -62,12 +62,23 @@ function wildCard(s: GameState, hero = false): Safe | null {
     </article>`;
 }
 
+/** The same card face down while the timer runs: hold to peek. */
 function secretCard(s: GameState): Safe {
   const tier = s.turn!.tier as Tier;
   return html`
     <div class="secret ${tier}" id="secret" tabindex="0" role="button" aria-label="Hold to peek at the card">
       <span class="label"><i class="dot"></i>${TIERS[tier].label} · ${plural(TIERS[tier].points, 'point')}</span>
       <span class="secret-hint">Hold to peek<small>Drawer's eyes only</small></span>
+      <span class="card-text">${cardText(s)}</span>
+    </div>`;
+}
+
+/** The drawer's card face up, for the moment they are choosing whether to keep it. */
+function openCard(s: GameState): Safe {
+  const tier = s.turn!.tier as Tier;
+  return html`
+    <div class="card ${tier}">
+      <span class="label">${TIERS[tier].label} · ${plural(TIERS[tier].points, 'point')}</span>
       <span class="card-text">${cardText(s)}</span>
     </div>`;
 }
@@ -134,7 +145,6 @@ const screens: Record<Phase, (s: GameState) => Safe> = {
           <h2 class="heading">${poison ? `${team(s, otherTeam(s.team))}, choose their pile` : 'Pick a pile'}</h2>
         </header>
         <div class="piles">${pile('spicy')}${pile('unhinged')}</div>
-        <p class="fine">No letters, numbers or symbols.</p>
       </div>`;
   },
 
@@ -153,8 +163,8 @@ const screens: Record<Phase, (s: GameState) => Safe> = {
   reveal: (s) => html`
     <div class="view split">
       <div class="col">
-        <p class="kicker">Pass the phone to ${team(s, s.team)}'s drawer</p>
-        ${secretCard(s)}
+        <p class="kicker">${team(s, s.team)}'s drawer, this is your card</p>
+        ${openCard(s)}
       </div>
       <div class="col">
         <button class="btn primary large" data-action="startTimer">Start ${turnSeconds(s)}s timer</button>

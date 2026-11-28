@@ -96,7 +96,7 @@ input, select { -webkit-user-select: text; user-select: text; }
 
 /* ---------- Stage ---------- */
 
-.stage { min-height: 0; overflow: auto; display: flex; -webkit-overflow-scrolling: touch; }
+.stage { min-height: 0; overflow: hidden auto; display: flex; -webkit-overflow-scrolling: touch; }
 .screen {
   margin: auto; width: 100%; max-width: 720px;
   display: flex; flex-direction: column; gap: var(--gap);
@@ -105,6 +105,11 @@ input, select { -webkit-user-select: text; user-select: text; }
 .stage.is-entering .screen { animation: enter .22s ease-out; }
 @keyframes enter { from { opacity: 0; translate: 0 6px; } }
 @media (prefers-reduced-motion: reduce) { .stage.is-entering .screen { animation: none; } }
+
+/* A freshly dealt card slides in from the pile. */
+.is-dealt { animation: deal .42s cubic-bezier(.2, .85, .3, 1); }
+@keyframes deal { from { opacity: 0; translate: 56px 0; rotate: 5deg; scale: .94; } }
+@media (prefers-reduced-motion: reduce) { .is-dealt { animation: none; } }
 
 .view, .col { display: flex; flex-direction: column; gap: var(--gap); min-width: 0; }
 .col { justify-content: center; }
