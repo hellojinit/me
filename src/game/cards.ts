@@ -29,6 +29,13 @@ const REGULAR: readonly string[] = [
   'Video call', 'Autocorrect', 'Password reset', 'Elevator music', 'Fortune cookie', 'Food truck',
   'All-you-can-eat buffet', 'Leftovers', 'Burnt toast', 'Spilled coffee', 'Hiccups', 'Goosebumps',
   'Sweet tooth', 'Lost keys', 'Rush hour', 'Speeding ticket', 'Window shopping', 'Tourist trap',
+  // Easier cards: plainer things to draw, for a quicker guess.
+  'Birthday cake', 'Snowman', 'Fireworks', 'Campfire', 'Rainbow', 'Traffic light', 'Bubble bath',
+  'Sandcastle', 'Scarecrow', 'Lighthouse', 'Popcorn', 'Hot dog', 'Ice cream cone', 'Skateboard',
+  'Bowling', 'Fishing', 'Surfing', 'Juggling', 'Piggy bank', 'Shopping cart', 'Sunglasses',
+  'Umbrella', 'Vending machine', 'Ferris wheel', 'Trampoline', 'Dog on a leash', 'Cat nap', 'Sunset',
+  'Thunderstorm', 'Tornado', 'Volcano', 'Pirate ship', 'Mermaid', 'Unicorn', 'Zombie', 'Vampire',
+  'Ghost', 'Astronaut', 'Cowboy', 'Wizard',
 ];
 
 const SPICY: readonly string[] = [
@@ -48,6 +55,14 @@ const SPICY: readonly string[] = [
   'Making out in the Uber', 'Drunk tattoo', 'Body glitter', 'Mankini', 'Shower beer', 'Hot neighbor',
   'Bra on the ceiling fan', 'Boob sweat', 'Butt selfie', 'Pantsless Zoom call', 'Booty tattoo',
   'Sexy nurse costume', 'Breastaurant', 'Swiping right on your coworker', 'Penis-shaped cake',
+  // Easier cards: plainer things to draw, for a quicker guess.
+  'Bikini', 'French kiss', 'Beer belly', 'Wine drunk', 'Champagne toast', 'Hangover', 'Bar fight',
+  'Bartender', 'Nightclub', 'Dance floor', 'Jello shots', 'Cocktail', 'Beer pong', 'Pool party',
+  'Hot tub', 'Honeymoon', 'Wedding night', 'First kiss', 'Love letter', 'Heartbreak', 'Cheating',
+  'Flirting', 'Winking at a stranger', 'Blowing a kiss', 'Mistletoe', "Valentine's Day",
+  'Bubble butt', 'Six-pack abs', 'Cleavage', 'High heels', 'Fishnet stockings', 'Push-up bra',
+  'Boxers', 'Nude beach', 'Streaker', 'Mooning', 'Pole dancer', 'Sexy cop', 'Bachelorette party',
+  'One-night stand',
 ];
 
 const UNHINGED: readonly string[] = [
@@ -68,6 +83,13 @@ const UNHINGED: readonly string[] = [
   'Hickey on your forehead', 'Accidental FaceTime during sex', '69', 'Wet dream',
   'Sex on a trampoline', "Grandma's vibrator", 'Lube everywhere',
   'Your Tinder match is your cousin', 'Male stripper named Thunder',
+  // Easier cards: plainer things to draw, for a quicker guess.
+  'Condom', 'Boner', 'Boobs', 'Nipples', 'Naked', 'Porn star', 'Stripper', 'Strip club', 'Sex shop',
+  'Handcuffs', 'Whip', 'Blindfold', 'Viagra', 'Pregnancy test', 'Sperm', 'Sperm bank',
+  'Birth control', 'Kama Sutra', 'Doggy style', 'Missionary', 'Cowgirl', 'Spooning', 'Quickie',
+  'Shower sex', 'Car sex', 'Phone sex', 'Masturbation', 'Blow-up doll', 'Nudist colony',
+  'Peeping Tom', 'Flasher', 'Orgasm', 'Brothel', 'Sex ed class', 'Motorboating', 'Pubes', 'Bondage',
+  'Sexy maid', 'Naked selfie', 'Dirty magazine',
 ];
 
 export const WILD: readonly WildCard[] = [
