@@ -185,6 +185,28 @@ input, select { -webkit-user-select: text; user-select: text; }
 .note { display: grid; gap: 4px; padding: 14px 16px; border-radius: 18px; background: var(--surface); }
 .note .label { color: var(--wild); }
 
+/* ---------- Game over ---------- */
+
+.team.is-winner { background: var(--raised); }
+.team.is-winner .team-name { color: var(--wild); }
+
+.gameover { align-items: center; text-align: center; gap: calc(var(--gap) * 1.2); }
+.gameover .label { color: var(--wild); }
+.gameover .title { font-size: clamp(2.8rem, 13vmin, 6.5rem); }
+.stage.is-entering .gameover .title { animation: arrive .7s cubic-bezier(.2, .9, .3, 1.15) both; }
+.stage.is-entering .gameover > :not(.masthead) { animation: enter .5s ease-out .35s both; }
+@keyframes arrive { from { opacity: 0; scale: .86; } }
+@media (prefers-reduced-motion: reduce) {
+  .stage.is-entering .gameover .title, .stage.is-entering .gameover > :not(.masthead) { animation: none; }
+}
+.final { display: flex; align-items: flex-start; justify-content: center; gap: clamp(16px, 5vmin, 44px); }
+.final-side { display: grid; gap: 4px; justify-items: center; min-width: 0; color: var(--muted); }
+.final-side.is-winner { color: var(--text); }
+.final-score { font-size: clamp(3.4rem, 15vmin, 7rem); font-weight: 600; line-height: 1; letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
+.final-name { font-size: clamp(.9rem, 2.5vmin, 1.1rem); font-weight: 500; }
+.final-dash { font-size: clamp(2rem, 8vmin, 4rem); line-height: 1.6; color: var(--muted); }
+.gameover-actions { display: grid; gap: 10px; width: 100%; max-width: 420px; }
+
 /* ---------- Timer ---------- */
 
 .timer { display: grid; gap: 14px; }
@@ -294,6 +316,11 @@ input, select { -webkit-user-select: text; user-select: text; }
   .pile { min-height: 104px; padding: 12px 14px; }
   .pile-name { font-size: clamp(1.5rem, 10vh, 2.2rem); }
   .option { min-height: 84px; padding: 10px 12px; font-size: 1.05rem; }
+  .gameover { gap: 8px; }
+  .gameover .title { font-size: clamp(2rem, 13vh, 3.2rem); }
+  .final-score { font-size: clamp(2.2rem, 16vh, 3.6rem); }
+  .final-dash { font-size: 1.6rem; }
+  .gameover-actions { grid-template-columns: 1fr 1fr; max-width: 640px; align-items: center; }
   .wild { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; padding: 6px 14px; border-radius: 14px; }
   .wild-name { font-size: 1rem; }
   .wild-rule { font-size: .85rem; }

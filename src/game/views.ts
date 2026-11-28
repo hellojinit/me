@@ -16,12 +16,16 @@ const GAME_NAME = 'Louvre After Dark';
 const team = (s: GameState, id: TeamId) => s.settings.names[id];
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
+/** True while the finale is on screen: a result that took a team to the target. */
+export const isOver = (s: GameState) => s.phase === 'result' && leader(s) != null;
+
 /* ---------- Scoreboard ---------- */
 
 export function board(s: GameState): Safe {
   const playing = s.phase !== 'setup';
+  const over = isOver(s);
   const side = (id: TeamId) => html`
-    <section class="team ${playing && s.team === id ? 'is-up' : ''}">
+    <section class="team ${over ? (leader(s) === id ? 'is-winner' : '') : playing && s.team === id ? 'is-up' : ''}">
       <div class="team-name">${team(s, id)}</div>
       <div class="team-row">
         <button class="step" data-action="adjust" data-team="${id}" data-delta="-1" aria-label="${team(s, id)}: take away a point">−</button>
@@ -211,12 +215,11 @@ const screens: Record<Phase, (s: GameState) => Safe> = {
   result: (s) => {
     const entry = lastResult(s);
     if (!entry) return screens.pick(s);
-    const winner = leader(s);
+    if (leader(s) != null) return gameOver(s, entry);
     return html`
       <div class="view split">
         <div class="col">
           <header class="masthead">
-            ${winner != null && html`<p class="kicker gold">${team(s, winner)} wins the game</p>`}
             <h2 class="heading">${resultHeadline(s, entry)}</h2>
           </header>
           <div class="card ${entry.tier}">
@@ -226,15 +229,38 @@ const screens: Record<Phase, (s: GameState) => Safe> = {
         </div>
         <div class="col">
           ${resultNotes(s, entry).map((note) => html`<p class="note"><span class="label">${entry.wild}</span>${note}</p>`)}
-          ${winner != null
-            ? html`<button class="btn primary large" data-action="newGame" data-confirm="Start over?">New game</button>
-                   <button class="btn" data-action="next">Keep playing</button>`
-            : html`<button class="btn primary large" data-action="next">Next turn</button>`}
+          <button class="btn primary large" data-action="next">Next turn</button>
           ${canUndo(s) && html`<button class="btn quiet" data-action="undo" data-confirm="Undo this result?">Undo</button>`}
         </div>
       </div>`;
   },
 };
+
+/** The game has been won: the result screen becomes a finale. */
+function gameOver(s: GameState, entry: HistoryEntry): Safe {
+  const winner = leader(s) as TeamId;
+  const side = (id: TeamId) => html`
+    <div class="final-side ${id === winner ? 'is-winner' : ''}">
+      <span class="final-score">${s.scores[id]}</span>
+      <span class="final-name">${team(s, id)}</span>
+    </div>`;
+  return html`
+    <div class="view gameover">
+      <header class="masthead">
+        <p class="label">Game over</p>
+        <h1 class="title">${team(s, winner)} wins</h1>
+      </header>
+      <div class="final">${side(0)}<span class="final-dash">–</span>${side(1)}</div>
+      <p class="muted">Winning card: ${entry.card}. ${plural(s.history.length, 'turn')} played.</p>
+      <div class="gameover-actions">
+        <button class="btn primary large" data-action="newGame">Play again</button>
+        <div class="btn-row">
+          <button class="btn" data-action="next">Keep playing</button>
+          ${canUndo(s) && html`<button class="btn" data-action="undo" data-confirm="Undo this result?">Undo</button>`}
+        </div>
+      </div>
+    </div>`;
+}
 
 function resultHeadline(s: GameState, e: HistoryEntry): string {
   if (e.winner == null) return 'Nobody scores';

@@ -12,7 +12,7 @@ intentionally not linked from the rest of the site.
 | `app.ts` | Glue: renders screens, maps button taps to engine calls, runs the clock, saves. |
 | `html.ts` | Small template tag that escapes everything interpolated into markup. |
 | `storage.ts` | Load and save to `localStorage`. |
-| `feedback.ts` | Beeps, vibration and the screen wake lock. |
+| `feedback.ts` | Chimes, vibration, win confetti and the screen wake lock. |
 | `game.css` | All styling. |
 
 ## How it fits together

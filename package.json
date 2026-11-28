@@ -1,7 +1,7 @@
 {
   "name": "jinitshah-com",
   "version": "1.0.0",
-  "description": "Personal website of Jinit Shah \u2014 jinitshah.com",
+  "description": "Personal website of Jinit Shah — jinitshah.com",
   "private": true,
   "type": "module",
   "scripts": {
@@ -12,6 +12,10 @@
   },
   "dependencies": {
     "astro": "^5.0.0",
+    "canvas-confetti": "^1.9.4",
     "motion": "^12.42.2"
+  },
+  "devDependencies": {
+    "@types/canvas-confetti": "^1.9.0"
   }
 }

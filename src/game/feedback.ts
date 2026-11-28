@@ -1,7 +1,8 @@
 /**
- * Beeps, vibration and keeping the screen awake. All of it is best-effort:
- * every call is safe on browsers that lack the feature or block it.
+ * Sound, vibration, confetti and keeping the screen awake. All of it is
+ * best-effort: every call is safe on browsers that lack the feature or block it.
  */
+import confetti from 'canvas-confetti';
 
 type AudioCtor = typeof AudioContext;
 let ctx: AudioContext | null = null;
@@ -19,19 +20,27 @@ export function unlockAudio(): void {
   }
 }
 
-function beep(freq: number, seconds: number, delay = 0, type: OscillatorType = 'square', volume = 0.2): void {
+/* Notes used by the cues, in Hz. */
+const C5 = 523.25, E5 = 659.25, G5 = 783.99, C6 = 1046.5;
+
+/**
+ * A soft chime: a pure tone that fades in over a few milliseconds (so there
+ * is no click) and then rings out.
+ */
+function chime(freq: number, seconds: number, delay = 0, volume = 0.16): void {
   if (!ctx) return;
   try {
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
     const start = ctx.currentTime + delay;
-    osc.type = type;
+    osc.type = 'sine';
     osc.frequency.value = freq;
-    gain.gain.setValueAtTime(volume, start);
-    gain.gain.exponentialRampToValueAtTime(0.001, start + seconds);
+    gain.gain.setValueAtTime(0.0001, start);
+    gain.gain.linearRampToValueAtTime(volume, start + 0.02);
+    gain.gain.exponentialRampToValueAtTime(0.0001, start + seconds);
     osc.connect(gain).connect(ctx.destination);
     osc.start(start);
-    osc.stop(start + seconds + 0.02);
+    osc.stop(start + seconds + 0.05);
   } catch {
     /* audio is a nice-to-have */
   }
@@ -46,29 +55,62 @@ function vibrate(pattern: number[]): void {
 }
 
 export const cues = {
-  /** Ten seconds left. */
+  /** Ten seconds left: two gentle notes. */
   warn(): void {
-    beep(880, 0.14);
-    beep(880, 0.14, 0.22);
-    vibrate([160, 90, 160]);
+    chime(E5, 0.5);
+    chime(E5, 0.5, 0.35);
+    vibrate([120, 100, 120]);
   },
-  /** Time's up. */
-  end(): void {
-    beep(196, 0.9, 0, 'sawtooth', 0.28);
-    beep(147, 0.9, 0, 'square', 0.16);
-    vibrate([500, 120, 500]);
-  },
-  /** Final three seconds. */
+  /** Final three seconds: a quiet tap each second. */
   tick(): void {
-    beep(660, 0.06, 0, 'square', 0.1);
+    chime(C5, 0.2, 0, 0.1);
   },
-  /** Points awarded. */
+  /** Time's up: three notes falling away. */
+  end(): void {
+    chime(G5, 0.6);
+    chime(E5, 0.6, 0.2);
+    chime(C5, 1.2, 0.4);
+    vibrate([300, 120, 300]);
+  },
+  /** Points awarded: two notes rising. */
   score(): void {
-    beep(523, 0.1);
-    beep(659, 0.1, 0.1);
-    beep(784, 0.2, 0.2);
+    chime(C5, 0.4);
+    chime(G5, 0.7, 0.14);
+  },
+  /** Game won: a rising arpeggio that rings out. */
+  win(): void {
+    [C5, E5, G5, C6].forEach((note, i) => chime(note, 1.4, i * 0.14));
+    chime(C6, 2.2, 0.7, 0.12);
+    vibrate([120, 80, 120, 80, 400]);
   },
 };
+
+const CONFETTI_COLORS = ['#facc15', '#c2410c', '#a21caf', '#f1f1f2'];
+const CONFETTI_MS = 2600;
+
+/** Confetti from both bottom corners for a couple of seconds. */
+export function celebrate(): void {
+  try {
+    const until = Date.now() + CONFETTI_MS;
+    const burst = () => {
+      for (const x of [0, 1]) {
+        void confetti({
+          particleCount: 5,
+          angle: x === 0 ? 60 : 120,
+          spread: 62,
+          startVelocity: 58,
+          origin: { x, y: 0.95 },
+          colors: CONFETTI_COLORS,
+          disableForReducedMotion: true,
+        });
+      }
+      if (Date.now() < until) requestAnimationFrame(burst);
+    };
+    burst();
+  } catch {
+    /* the win screen works without it */
+  }
+}
 
 let lock: WakeLockSentinel | null = null;
 

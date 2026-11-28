@@ -5,7 +5,7 @@
 import type { Tier } from './cards.ts';
 import * as game from './engine.ts';
 import type { GameState, SettingField, TeamId } from './engine.ts';
-import { cues, keepAwake, unlockAudio } from './feedback.ts';
+import { celebrate, cues, keepAwake, unlockAudio } from './feedback.ts';
 import type { Safe } from './html.ts';
 import { clearGame, loadGame, saveGame } from './storage.ts';
 import * as views from './views.ts';
@@ -31,6 +31,7 @@ function render(): void {
     stageEl.classList.toggle('is-entering', state.phase !== shownPhase);
     if (state.phase !== shownPhase) stageEl.scrollTop = 0;
     shownPhase = state.phase;
+    announceWin();
     navEl.hidden = state.phase === 'setup';
     gateEl.hidden = state.adult;
     if (!state.adult && !gateEl.firstChild) gateEl.innerHTML = views.ageGate().value;
@@ -40,6 +41,17 @@ function render(): void {
     console.error(error);
     stageEl.innerHTML = views.errorScreen().value;
   }
+}
+
+/** The result that last got confetti, so a win is only celebrated once. */
+let celebrated = -1;
+
+function announceWin(): void {
+  if (!views.isOver(state)) { celebrated = -1; return; }
+  if (celebrated === state.history.length) return;
+  celebrated = state.history.length;
+  celebrate();
+  cues.win();
 }
 
 /** Save and redraw. Every change to the game goes through here. */
@@ -65,6 +77,9 @@ function closeDialog(): void {
 const now = () => Date.now();
 const teamOf = (button: HTMLElement) => (button.dataset.team === '1' ? 1 : 0) as TeamId;
 
+/** The win has its own fanfare, so the ordinary score chime stays out of its way. */
+const scoreCue = () => { if (!views.isOver(state)) cues.score(); };
+
 const actions: Record<string, (button: HTMLElement) => void> = {
   confirmAdult: () => game.confirmAdult(state),
   start: () => game.newGame(state),
@@ -77,8 +92,8 @@ const actions: Record<string, (button: HTMLElement) => void> = {
   skip: () => game.swapCard(state, now()),
   shot: () => game.swapCard(state, now(), true),
   giveUp: () => { game.pause(state, now()); game.timeUp(state); cues.end(); },
-  got: (b) => { game.finish(state, 'got', teamOf(b), now()); cues.score(); },
-  stolen: () => { game.finish(state, 'stolen', game.stealers(state), now()); cues.score(); },
+  got: (b) => { game.finish(state, 'got', teamOf(b), now()); scoreCue(); },
+  stolen: () => { game.finish(state, 'stolen', game.stealers(state), now()); scoreCue(); },
   nope: () => game.finish(state, 'nope', null, now()),
   next: () => game.nextTurn(state),
   undo: () => { if (game.undo(state)) closeDialog(); },
