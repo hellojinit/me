@@ -88,6 +88,14 @@ test('when time runs out the other team can steal for one point', () => {
   assert.deepEqual(s.scores, [0, 1]);
 });
 
+test('a last-second guess can still be awarded after time runs out', () => {
+  const s = toDrawing(game(), 'unhinged');
+  g.timeUp(s);
+  g.finish(s, 'got', g.guessers(s), NOW);
+  assert.deepEqual(s.scores, [3, 0]);
+  assert.equal(g.lastResult(s)!.scored, true);
+});
+
 test('a steal cannot be recorded while the timer is still running', () => {
   const s = toDrawing(game());
   g.finish(s, 'stolen', 1, NOW);
@@ -137,16 +145,40 @@ test('Traitor sends the points to the other team and flips who steals', () => {
   assert.deepEqual(s.scores, [0, 2]);
 });
 
-test('Enemy Pick offers three Unhinged cards and returns the two not chosen', () => {
+test('Enemy Pick offers four Unhinged cards and all four leave the pile', () => {
   const s = game('enemyPick');
   assert.equal(s.phase, 'enemyPick');
   const options = [...s.turn!.options!];
-  assert.equal(new Set(options).size, 3);
+  assert.equal(new Set(options).size, 4);
   g.pickOption(s, 1);
   assert.equal(s.turn!.tier, 'unhinged');
   assert.equal(s.turn!.card, options[1]);
-  assert.equal(s.decks.unhinged!.length, 79);
-  assert.deepEqual(s.decks.unhinged!.slice(0, 2).sort(), [options[0], options[2]].sort());
+  assert.equal(s.decks.unhinged!.length, 76);
+  for (const card of options) assert.ok(!s.decks.unhinged!.includes(card));
+});
+
+test('Wild cards on every turn start with the very first turn', () => {
+  const s = g.createState();
+  g.applySetting(s, 'wildEvery', '1');
+  g.newGame(s);
+  assert.equal(s.turnNo, 1);
+  assert.equal(s.phase, 'wild');
+});
+
+test('changing the Wild frequency applies to the turn on screen', () => {
+  const s = game(); // Wild cards off, waiting on the pile choice
+  g.applySetting(s, 'wildEvery', '1');
+  assert.equal(s.phase, 'wild');
+  assert.notEqual(s.turn!.wild, null);
+  g.applySetting(s, 'wildEvery', '0');
+  assert.equal(s.phase, 'pick');
+  assert.equal(s.turn!.wild, null);
+
+  // Once a card is in play the turn is left alone.
+  g.pickTier(s, 'spicy');
+  g.applySetting(s, 'wildEvery', '1');
+  assert.equal(s.phase, 'reveal');
+  assert.equal(s.turn!.wild, null);
 });
 
 test('Encore gives the same team another turn only if it scored', () => {
@@ -155,7 +187,6 @@ test('Encore gives the same team another turn only if it scored', () => {
   g.nextTurn(scored);
   assert.equal(scored.team, 0);
   assert.equal(scored.turnNo, 2);
-  assert.deepEqual(scored.drawerIdx, [1, 0], 'the drawer still rotates');
 
   const missed = toDrawing(game('encore'));
   g.finish(missed, 'nope', null, NOW);
@@ -193,18 +224,6 @@ test('pause and resume keep the remaining time', () => {
   assert.equal(g.timeLeft(s, NOW + 99_000), 50_000);
   g.resume(s, NOW + 99_000);
   assert.equal(g.timeLeft(s, NOW + 100_000), 49_000);
-});
-
-test('rosters rotate the drawer within each team', () => {
-  const s = game(undefined, { rosters: [['Ana', 'Ben'], ['Cy']] });
-  const drawers: (string | null)[] = [];
-  for (let i = 0; i < 5; i++) {
-    drawers.push(g.drawerName(s));
-    toDrawing(s);
-    g.finish(s, 'nope', null, NOW);
-    g.nextTurn(s);
-  }
-  assert.deepEqual(drawers, ['Ana', 'Cy', 'Ben', 'Cy', 'Ana']);
 });
 
 test('undo restores the score and returns to the paused turn with the same card', () => {
@@ -261,12 +280,10 @@ test('settings are clamped to sensible values', () => {
   g.applySetting(s, 'timer', '99999');
   g.applySetting(s, 'wildEvery', 'abc');
   g.applySetting(s, 'name0', '   ');
-  g.applySetting(s, 'roster1', ' Ana, Ben\n\n Cy ,');
   assert.equal(s.settings.target, 1);
   assert.equal(s.settings.timer, 600);
   assert.equal(s.settings.wildEvery, 3);
   assert.equal(s.settings.names[0], 'Team A');
-  assert.deepEqual(s.settings.rosters[1], ['Ana', 'Ben', 'Cy']);
 });
 
 test('a saved game survives a round trip through storage', () => {

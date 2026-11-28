@@ -5,7 +5,7 @@
 import type { Tier } from './cards.ts';
 import * as game from './engine.ts';
 import type { GameState, SettingField, TeamId } from './engine.ts';
-import { cues, keepAwake, unlockAudio } from './feedback.ts';
+import { celebrate, cues, keepAwake, unlockAudio } from './feedback.ts';
 import type { Safe } from './html.ts';
 import { clearGame, loadGame, saveGame } from './storage.ts';
 import * as views from './views.ts';
@@ -21,11 +21,17 @@ let state: GameState = loadGame();
 
 /* ---------- Rendering ---------- */
 
+let shownPhase: string | null = null;
+
 function render(): void {
   try {
     boardEl.innerHTML = views.board(state).value;
     stageEl.innerHTML = views.stage(state).value;
-    stageEl.scrollTop = 0;
+    // Ease in when the screen changes, but not on every score tweak.
+    stageEl.classList.toggle('is-entering', state.phase !== shownPhase);
+    if (state.phase !== shownPhase) stageEl.scrollTop = 0;
+    shownPhase = state.phase;
+    announceWin();
     navEl.hidden = state.phase === 'setup';
     gateEl.hidden = state.adult;
     if (!state.adult && !gateEl.firstChild) gateEl.innerHTML = views.ageGate().value;
@@ -35,6 +41,17 @@ function render(): void {
     console.error(error);
     stageEl.innerHTML = views.errorScreen().value;
   }
+}
+
+/** The result that last got confetti, so a win is only celebrated once. */
+let celebrated = -1;
+
+function announceWin(): void {
+  if (!views.isOver(state)) { celebrated = -1; return; }
+  if (celebrated === state.history.length) return;
+  celebrated = state.history.length;
+  celebrate();
+  cues.win();
 }
 
 /** Save and redraw. Every change to the game goes through here. */
@@ -60,6 +77,9 @@ function closeDialog(): void {
 const now = () => Date.now();
 const teamOf = (button: HTMLElement) => (button.dataset.team === '1' ? 1 : 0) as TeamId;
 
+/** The win has its own fanfare, so the ordinary score chime stays out of its way. */
+const scoreCue = () => { if (!views.isOver(state)) cues.score(); };
+
 const actions: Record<string, (button: HTMLElement) => void> = {
   confirmAdult: () => game.confirmAdult(state),
   start: () => game.newGame(state),
@@ -72,8 +92,8 @@ const actions: Record<string, (button: HTMLElement) => void> = {
   skip: () => game.swapCard(state, now()),
   shot: () => game.swapCard(state, now(), true),
   giveUp: () => { game.pause(state, now()); game.timeUp(state); cues.end(); },
-  got: (b) => { game.finish(state, 'got', teamOf(b), now()); cues.score(); },
-  stolen: () => { game.finish(state, 'stolen', game.stealers(state), now()); cues.score(); },
+  got: (b) => { game.finish(state, 'got', teamOf(b), now()); scoreCue(); },
+  stolen: () => { game.finish(state, 'stolen', game.stealers(state), now()); scoreCue(); },
   nope: () => game.finish(state, 'nope', null, now()),
   next: () => game.nextTurn(state),
   undo: () => { if (game.undo(state)) closeDialog(); },
@@ -123,15 +143,21 @@ document.addEventListener('click', (event) => {
 
 /* ---------- Settings ---------- */
 
-document.addEventListener('input', (event) => {
+function onSettingEdit(event: Event): void {
   const field = event.target as HTMLInputElement;
   const key = field.dataset?.setting as SettingField | undefined;
   if (!key) return;
   game.applySetting(state, key, field.value);
   saveGame(state);
-  // Redraw only the scoreboard so the field being typed in keeps focus.
-  boardEl.innerHTML = views.board(state).value;
-});
+  // During setup the form lives in the stage, so only the scoreboard is
+  // redrawn and the field being typed in keeps focus. Mid-game the form is in
+  // a dialog and the screen behind it is refreshed too.
+  if (state.phase === 'setup') boardEl.innerHTML = views.board(state).value;
+  else render();
+}
+// Some browsers only fire `change` for a <select>, so listen for both.
+document.addEventListener('input', onSettingEdit);
+document.addEventListener('change', onSettingEdit);
 
 /* ---------- Hold to peek ---------- */
 
