@@ -1,0 +1,41 @@
+---
+// Louvre After Dark: a hidden party game. Deliberately not linked from anywhere on
+// the site and kept out of the sitemap and search engines.
+// The game itself lives in src/game/ (see README there).
+import '../game/game.css';
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="theme-color" content="#0c0c0e" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <link rel="preload" href="/fonts/cormorant-garamond-700.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/poppins-700.woff2" as="font" type="font/woff2" crossorigin />
+    <title>Louvre After Dark</title>
+  </head>
+  <body>
+    <div class="app">
+      <header class="board" id="board" aria-label="Scoreboard"></header>
+      <main class="stage" id="stage">
+        <noscript><p class="lede">This game needs JavaScript turned on.</p></noscript>
+      </main>
+      <nav class="nav" id="nav" hidden>
+        <button data-action="history">History</button>
+        <button data-action="rules">Rules</button>
+        <button data-action="settings">Settings</button>
+        <button data-action="newGame" data-confirm="Sure?">New game</button>
+      </nav>
+    </div>
+    <div class="overlay dialog" id="dialog" hidden></div>
+    <div class="overlay gate" id="gate" hidden></div>
+
+    <script>
+      import '../game/app.ts';
+    </script>
+  </body>
+</html>

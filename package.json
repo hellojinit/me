@@ -1,13 +1,14 @@
 {
   "name": "jinitshah-com",
   "version": "1.0.0",
-  "description": "Personal website of Jinit Shah — jinitshah.com",
+  "description": "Personal website of Jinit Shah \u2014 jinitshah.com",
   "private": true,
   "type": "module",
   "scripts": {
     "dev": "astro dev",
     "build": "astro build",
-    "preview": "astro preview"
+    "preview": "astro preview",
+    "test": "node --test \"src/game/*.test.ts\""
   },
   "dependencies": {
     "astro": "^5.0.0",
