@@ -133,7 +133,6 @@ input, select { -webkit-user-select: text; user-select: text; }
   transition: opacity .12s, background-color .15s;
 }
 .btn:active { opacity: .7; }
-.btn:disabled { opacity: .38; cursor: default; }
 .btn.primary { background: var(--text); color: var(--bg); font-weight: 600; }
 .btn.large { min-height: clamp(60px, 10vmin, 84px); border-radius: 18px; font-size: clamp(1.15rem, 3.6vmin, 1.6rem); }
 .btn.quiet { background: none; color: var(--muted); }

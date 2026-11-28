@@ -4,7 +4,7 @@ export type Tier = 'regular' | 'spicy' | 'unhinged';
 
 /** Wild cards whose rule changes what the app does (or what it reminds people of). */
 export type WildFx =
-  | 'lefty' | 'speed' | 'steal' | 'enemyPick' | 'double' | 'truthOrDare'
+  | 'speed' | 'steal' | 'enemyPick' | 'double' | 'truthOrDare'
   | 'traitor' | 'hostage' | 'encore' | 'dealersChoice';
 
 export interface WildCard {
@@ -71,7 +71,7 @@ const UNHINGED: readonly string[] = [
 ];
 
 export const WILD: readonly WildCard[] = [
-  { name: 'Lefty Loosey', rule: 'Draw with your non-dominant hand. Nail it and earn +1 bonus.', fx: 'lefty' },
+  { name: 'Lefty Loosey', rule: 'Draw with your non-dominant hand.' },
   { name: 'Blind Artist', rule: 'Eyes closed for the whole turn. Your team can yell directions.' },
   { name: 'One-Line Wonder', rule: "Your finger can't leave the screen. One continuous line." },
   { name: 'Speed Round', rule: 'You get 30 seconds. No pressure. (Pressure.)', fx: 'speed' },

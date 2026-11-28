@@ -148,17 +148,6 @@ test('Double Down doubles card points and steals', () => {
   assert.deepEqual(stolen.scores, [0, 2]);
 });
 
-test('Lefty Loosey adds a bonus point, but not to a steal', () => {
-  const got = toDrawing(game('lefty'));
-  g.finish(got, 'got', 0, NOW);
-  assert.deepEqual(got.scores, [3, 0]);
-
-  const stolen = toDrawing(game('lefty'));
-  g.timeUp(stolen);
-  g.finish(stolen, 'stolen', 1, NOW);
-  assert.deepEqual(stolen.scores, [0, 1]);
-});
-
 test('Steal! lets either team take the points', () => {
   const s = toDrawing(game('steal'), 'unhinged');
   g.finish(s, 'got', 1, NOW);
@@ -221,35 +210,6 @@ test('Encore gives the same team another turn only if it scored', () => {
   g.finish(missed, 'nope', null, NOW);
   g.nextTurn(missed);
   assert.equal(missed.team, 1);
-});
-
-test('a turn allows five swaps in total across skips and pile switches', () => {
-  const s = game();
-  g.pickTier(s, 'spicy');
-  const seen = new Set([g.cardText(s)]);
-  g.swapCard(s, NOW);
-  g.switchTier(s, 'unhinged');
-  g.swapCard(s, NOW);
-  g.switchTier(s, 'regular');
-  seen.add(g.cardText(s));
-  assert.equal(g.swapsLeft(s), 1);
-  g.startTimer(s, NOW);
-  g.swapCard(s, NOW); // the limit carries over to the timer screen
-  assert.equal(g.swapsLeft(s), 0);
-  const last = g.cardText(s);
-  g.swapCard(s, NOW);
-  assert.equal(g.cardText(s), last, 'the sixth card has to be played');
-
-  const fresh = game();
-  g.pickTier(fresh, 'spicy');
-  for (let i = 0; i < 5; i++) g.swapCard(fresh, NOW);
-  const tier = fresh.turn!.tier;
-  g.switchTier(fresh, 'unhinged');
-  assert.equal(fresh.turn!.tier, tier, 'switching pile is blocked too');
-
-  g.finish(s, 'nope', null, NOW);
-  g.nextTurn(s);
-  assert.equal(g.swapsLeft(s), 5, 'every turn starts with a full allowance');
 });
 
 test('skipping a card mid-turn pauses the timer', () => {

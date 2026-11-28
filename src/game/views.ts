@@ -6,7 +6,7 @@
 import { TIERS, TIER_ORDER, type Tier } from './cards.ts';
 import {
   canSwitchTier, canUndo, cardsLeft, cardText, currentWild, guessers, isRunning, lastResult, leader,
-  MAX_SWAPS, otherTeam, pointsFor, stealers, swapsLeft, turnSeconds, wildFx, LIMITS,
+  otherTeam, pointsFor, stealers, turnSeconds, wildFx, LIMITS,
   type GameState, type HistoryEntry, type Phase, type TeamId,
 } from './engine.ts';
 import { html, type Safe } from './html.ts';
@@ -83,15 +83,8 @@ function openCard(s: GameState): Safe {
     </div>`;
 }
 
-/** "Skip card", then a running count once the first swap has been used. */
-function skipLabel(s: GameState): string {
-  const left = swapsLeft(s);
-  if (left === MAX_SWAPS) return 'Skip card';
-  return left === 0 ? 'No skips left' : `Skip card · ${left} left`;
-}
-
-function skipButton(s: GameState): Safe {
-  return html`<button class="btn" data-action="skip" ${swapsLeft(s) === 0 ? 'disabled' : ''}>${skipLabel(s)}</button>`;
+function skipButton(): Safe {
+  return html`<button class="btn" data-action="skip">Skip card</button>`;
 }
 
 function settingsForm(s: GameState): Safe {
@@ -171,11 +164,11 @@ const screens: Record<Phase, (s: GameState) => Safe> = {
       </div>
       <div class="col">
         <button class="btn primary large" data-action="startTimer">Start ${turnSeconds(s)}s timer</button>
-        ${skipButton(s)}
+        ${skipButton()}
         ${canSwitchTier(s) && html`
           <div class="btn-row">
             ${TIER_ORDER.filter((tier) => tier !== s.turn!.tier).map((tier) => html`
-              <button class="btn switch ${tier}" data-action="switchTier" data-tier="${tier}" ${swapsLeft(s) === 0 ? 'disabled' : ''}><i class="dot"></i>Switch to ${TIERS[tier].label}</button>`)}
+              <button class="btn switch ${tier}" data-action="switchTier" data-tier="${tier}"><i class="dot"></i>Switch to ${TIERS[tier].label}</button>`)}
           </div>`}
       </div>
     </div>`,
@@ -205,7 +198,7 @@ const screens: Record<Phase, (s: GameState) => Safe> = {
             : html`<button class="btn primary large" data-action="got" data-team="${guessers(s)}">Got it</button>`}
           <div class="btn-row">
             <button class="btn" data-action="pause">${paused ? 'Resume' : 'Pause'}</button>
-            ${skipButton(s)}
+            ${skipButton()}
             <button class="btn" data-action="giveUp" data-confirm="End the turn?">Give up</button>
           </div>
         </div>
@@ -301,7 +294,6 @@ function resultNotes(s: GameState, e: HistoryEntry): string[] {
   const them = team(s, otherTeam(e.team));
   const failed = !e.scored;
   switch (e.fx) {
-    case 'lefty': return e.scored ? ['Includes the +1 bonus.'] : [];
     case 'double': return e.winner != null ? ['Points doubled.'] : [];
     case 'traitor': return e.outcome === 'got' ? [`The points go to ${them}.`] : [];
     case 'encore': return e.scored ? [`${us} goes again right away.`] : [];
