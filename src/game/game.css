@@ -52,35 +52,47 @@ input, select { -webkit-user-select: text; user-select: text; }
     max(8px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
 }
 
-/* ---------- Scoreboard ---------- */
+/* ---------- Scoreboard ----------
+   One bar, like a TV score bug: names on the outside, scores facing each
+   other across the target, and a thin line under each team that fills
+   toward the middle as they close in on the win. */
 
-.board { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 10px; align-items: center; }
-.team {
-  display: grid; gap: 0; min-width: 0;
-  padding: 8px 8px 6px; border-radius: 18px; background: var(--surface);
-  transition: background-color .2s;
+.board {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center;
+  gap: clamp(8px, 2.4vmin, 22px);
+  padding: 12px clamp(12px, 2.6vmin, 22px); border-radius: 22px; background: var(--surface);
 }
-.team-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; }
-.team.is-up { background: var(--raised); }
+.team {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 10px 8px;
+  color: var(--muted); transition: color .2s;
+}
+.team.is-up, .team.is-winner { color: var(--text); }
+.team-info { display: grid; gap: 8px; justify-items: start; min-width: 0; }
 .team-name {
-  font-size: clamp(.75rem, 2.1vmin, 1rem); font-weight: 500; color: var(--muted); text-align: center;
+  max-width: 100%; font-size: clamp(.8rem, 2.2vmin, 1.05rem); font-weight: 600; letter-spacing: -.01em;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
-.team.is-up .team-name { color: var(--text); }
-.team.is-up .team-name::before {
-  content: ''; display: inline-block; width: 6px; height: 6px; margin-right: 6px;
-  border-radius: 50%; background: currentColor; vertical-align: middle; translate: 0 -1px;
-}
 .team-score {
-  font-size: clamp(2.2rem, 8.5vmin, 4.6rem); font-weight: 600; line-height: 1.05; text-align: center;
-  letter-spacing: -.03em; font-variant-numeric: tabular-nums;
+  font-size: clamp(2.3rem, 9vmin, 4.8rem); font-weight: 600; line-height: .95;
+  letter-spacing: -.04em; font-variant-numeric: tabular-nums; color: var(--text);
 }
-.step {
-  width: 40px; height: 40px; border-radius: 50%;
-  font-size: 1.2rem; line-height: 1; color: var(--muted);
-}
+.team:not(.is-up):not(.is-winner) .team-score { opacity: .72; }
+.stepper { display: flex; border-radius: 10px; background: var(--raised); overflow: hidden; }
+.step { width: 36px; height: 32px; font-size: 1.05rem; line-height: 1; color: var(--muted); }
+.step + .step { box-shadow: inset 1px 0 0 var(--hairline); }
 .step:active { background: var(--hairline); color: var(--text); }
-.board-mid { display: grid; gap: 2px; justify-items: center; font-size: .72rem; color: var(--muted); white-space: nowrap; }
+.team-progress { grid-column: 1 / -1; height: 3px; border-radius: 2px; background: var(--raised); overflow: hidden; }
+.team-progress i { display: block; height: 100%; border-radius: 2px; background: currentColor; transition: width .4s ease-out; }
+
+/* The right-hand team is a mirror image of the left. */
+.team.is-right { grid-template-columns: auto minmax(0, 1fr); }
+.team.is-right .team-info { order: 2; justify-items: end; }
+.team.is-right .team-score { order: 1; }
+.team.is-right .team-progress { order: 3; }
+.team.is-right .team-progress i { margin-left: auto; }
+
+.board-mid { display: grid; justify-items: center; font-size: .68rem; color: var(--muted); white-space: nowrap; }
+.board-mid strong { font-size: clamp(1.05rem, 3.2vmin, 1.5rem); font-weight: 600; line-height: 1.15; color: var(--text); font-variant-numeric: tabular-nums; }
 
 /* ---------- Stage ---------- */
 
@@ -134,7 +146,7 @@ input, select { -webkit-user-select: text; user-select: text; }
 
 .card, .secret {
   display: grid; grid-template-rows: auto 1fr; gap: 8px;
-  min-height: clamp(140px, 28vmin, 270px); padding: 16px 18px;
+  min-height: clamp(200px, 42vmin, 340px); padding: 16px 18px;
   border-radius: var(--r-card); background: var(--tier); color: #fff;
 }
 .card .card-text, .secret .card-text, .secret-hint { align-self: center; text-align: center; padding-bottom: 16px; }
@@ -154,7 +166,7 @@ input, select { -webkit-user-select: text; user-select: text; }
 .piles { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .pile {
   display: grid; gap: 4px; align-content: end; text-align: left;
-  min-height: clamp(150px, 34vmin, 300px); padding: 18px;
+  min-height: clamp(200px, 42vmin, 340px); padding: 18px;
   border-radius: var(--r-card); background: var(--tier); color: #fff;
   transition: scale .12s;
 }
@@ -162,9 +174,9 @@ input, select { -webkit-user-select: text; user-select: text; }
 .pile-name { font-size: clamp(1.6rem, 6.6vmin, 3rem); font-weight: 600; line-height: 1; letter-spacing: -.03em; }
 .pile-meta { font-size: clamp(.8rem, 2.2vmin, 1rem); opacity: .85; }
 
-.options { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.options { display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: 1fr; gap: 10px; }
 .option {
-  display: grid; align-content: end; min-height: clamp(96px, 20vmin, 180px); padding: 14px 16px;
+  display: grid; align-content: end; min-height: clamp(136px, 30vmin, 230px); padding: 14px 16px;
   border-radius: 18px; background: var(--tier); color: #fff; text-align: left;
   font-size: clamp(1.15rem, 4.4vmin, 2rem); font-weight: 600; line-height: 1.1; letter-spacing: -.02em;
   transition: scale .12s;
@@ -178,7 +190,7 @@ input, select { -webkit-user-select: text; user-select: text; }
 .wild .label, .wild-name { color: var(--wild); }
 .wild-name { font-size: clamp(1.15rem, 3.6vmin, 1.6rem); font-weight: 600; line-height: 1.15; letter-spacing: -.02em; }
 .wild-rule { font-size: clamp(.9rem, 2.4vmin, 1.05rem); color: var(--text); text-wrap: pretty; }
-.wild.is-hero { gap: clamp(8px, 2vmin, 16px); padding: clamp(22px, 5vmin, 44px); border-radius: var(--r-card); }
+.wild.is-hero { align-content: center; min-height: clamp(280px, 58vmin, 440px); gap: clamp(8px, 2vmin, 16px); padding: clamp(22px, 5vmin, 44px); border-radius: var(--r-card); }
 .wild.is-hero .wild-name { font-size: clamp(2.2rem, 9.5vmin, 5rem); line-height: 1; letter-spacing: -.04em; }
 .wild.is-hero .wild-rule { font-size: clamp(1.15rem, 3.8vmin, 1.8rem); line-height: 1.3; }
 
@@ -187,8 +199,8 @@ input, select { -webkit-user-select: text; user-select: text; }
 
 /* ---------- Game over ---------- */
 
-.team.is-winner { background: var(--raised); }
 .team.is-winner .team-name { color: var(--wild); }
+.team.is-winner .team-progress i { background: var(--wild); }
 
 .gameover { align-items: center; text-align: center; gap: calc(var(--gap) * 1.2); }
 .gameover .label { color: var(--wild); }
@@ -275,6 +287,12 @@ input, select { -webkit-user-select: text; user-select: text; }
 .log-meta { font-size: .8rem; color: var(--muted); }
 .log-card { font-size: 1.1rem; font-weight: 600; letter-spacing: -.01em; }
 
+/* On a narrow screen the pinned Wild card reserves room for a two-line rule,
+   so it is the same height whichever card comes up. */
+@media (max-width: 639px) {
+  .wild:not(.is-hero) { align-content: center; min-height: 112px; }
+}
+
 /* ---------- Landscape: two columns ---------- */
 
 @media (orientation: landscape) and (min-width: 640px) {
@@ -286,6 +304,7 @@ input, select { -webkit-user-select: text; user-select: text; }
   .view.split > .col.wide { flex-grow: 1.5; }
   .screen:has(> .split) > .wild { max-width: none; }
   .options { grid-template-columns: repeat(4, 1fr); }
+  .card, .secret { min-height: clamp(200px, 34vmin, 300px); }
 }
 
 /* ---------- Short landscape: a phone on its side ---------- */
@@ -294,12 +313,14 @@ input, select { -webkit-user-select: text; user-select: text; }
   :root { --gap: 10px; --tap: 44px; --r-card: 16px; }
   .app { grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto minmax(0, 1fr); gap: 8px 10px; }
   .board { grid-column: 1 / -1; }
-  .team { grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px; padding: 2px 6px 2px 14px; border-radius: 14px; }
-  .team-name { text-align: left; }
-  .team-score { min-width: 1.6em; }
-  .team-score { font-size: 1.7rem; }
-  .step { width: 34px; height: 34px; font-size: 1rem; }
-  .board-mid { grid-auto-flow: column; gap: 8px; }
+  .board { padding: 6px 14px; border-radius: 16px; }
+  .team { gap: 4px 12px; }
+  .team-info { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .team.is-right .team-info { flex-direction: row-reverse; }
+  .team-score { font-size: 1.9rem; }
+  .step { height: 30px; }
+  .board-mid { grid-auto-flow: column; align-items: baseline; gap: 6px; }
+  .board-mid strong { font-size: 1.05rem; }
   .nav { grid-template-columns: 1fr; }
   .nav button { min-height: 36px; font-size: .72rem; padding: 0 6px; }
   .screen, .screen > .view:not(.split), .screen > .wild { max-width: none; }
@@ -307,15 +328,15 @@ input, select { -webkit-user-select: text; user-select: text; }
   .heading { font-size: clamp(1.4rem, 9vh, 2.2rem); }
   .timer { gap: 8px; }
   .timer-value { font-size: clamp(4.5rem, 40vh, 10rem); }
-  .card, .secret { min-height: clamp(80px, 24vh, 140px); padding: 8px 14px; gap: 2px; }
+  .card, .secret { min-height: clamp(104px, 31vh, 170px); padding: 8px 14px; gap: 2px; }
   .card .card-text, .secret .card-text, .secret-hint { padding-bottom: 6px; }
-  .card-text { font-size: clamp(1.3rem, 8.5vh, 2.2rem); }
+  .card-text { font-size: clamp(1.25rem, 7.4vh, 2rem); }
   .secret-hint { font-size: 1.05rem; }
   .btn { padding: 6px 12px; font-size: .92rem; }
   .btn.large { min-height: 52px; border-radius: 14px; font-size: 1.15rem; }
-  .pile { min-height: 104px; padding: 12px 14px; }
+  .pile { min-height: clamp(110px, 36vh, 200px); padding: 12px 14px; }
   .pile-name { font-size: clamp(1.5rem, 10vh, 2.2rem); }
-  .option { min-height: 84px; padding: 10px 12px; font-size: 1.05rem; }
+  .option { min-height: clamp(100px, 34vh, 180px); padding: 10px 12px; font-size: 1.05rem; }
   .gameover { gap: 8px; }
   .gameover .title { font-size: clamp(2rem, 13vh, 3.2rem); }
   .final-score { font-size: clamp(2.2rem, 16vh, 3.6rem); }
@@ -324,7 +345,7 @@ input, select { -webkit-user-select: text; user-select: text; }
   .wild { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; padding: 6px 14px; border-radius: 14px; }
   .wild-name { font-size: 1rem; }
   .wild-rule { font-size: .85rem; }
-  .wild.is-hero { display: grid; gap: 6px; padding: 16px 20px; }
+  .wild.is-hero { display: grid; min-height: clamp(160px, 56vh, 300px); gap: 6px; padding: 16px 20px; }
   .wild.is-hero .wild-name { font-size: clamp(1.8rem, 13vh, 3.2rem); }
   .wild.is-hero .wild-rule { font-size: clamp(1rem, 6vh, 1.4rem); }
   .note { padding: 8px 12px; }
