@@ -242,6 +242,42 @@ test('Drink or Draw allows exactly one shot swap, and only with that Wild card',
   assert.equal(plain.turn!.card, card);
 });
 
+test('a turn allows five swaps in total across skips and pile switches', () => {
+  const s = game();
+  g.pickTier(s, 'spicy');
+  const seen = new Set([g.cardText(s)]);
+  g.swapCard(s, NOW);
+  g.switchTier(s, 'unhinged');
+  g.swapCard(s, NOW);
+  g.switchTier(s, 'regular');
+  seen.add(g.cardText(s));
+  assert.equal(g.swapsLeft(s), 1);
+  g.startTimer(s, NOW);
+  g.swapCard(s, NOW); // the limit carries over to the timer screen
+  assert.equal(g.swapsLeft(s), 0);
+  const last = g.cardText(s);
+  g.swapCard(s, NOW);
+  assert.equal(g.cardText(s), last, 'the sixth card has to be played');
+
+  const fresh = game();
+  g.pickTier(fresh, 'spicy');
+  for (let i = 0; i < 5; i++) g.swapCard(fresh, NOW);
+  const tier = fresh.turn!.tier;
+  g.switchTier(fresh, 'unhinged');
+  assert.equal(fresh.turn!.tier, tier, 'switching pile is blocked too');
+
+  g.finish(s, 'nope', null, NOW);
+  g.nextTurn(s);
+  assert.equal(g.swapsLeft(s), 5, 'every turn starts with a full allowance');
+});
+
+test('the Drink or Draw shot does not use up a skip', () => {
+  const s = game('drinkOrDraw');
+  g.pickTier(s, 'spicy');
+  g.swapCard(s, NOW, true);
+  assert.equal(g.swapsLeft(s), 5);
+});
+
 test('skipping a card mid-turn pauses the timer', () => {
   const s = toDrawing(game());
   g.swapCard(s, NOW + 5_000);

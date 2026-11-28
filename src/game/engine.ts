@@ -34,6 +34,8 @@ export interface Turn {
   left: number;
   endsAt: number | null;
   shotUsed: boolean;
+  /** Cards the drawer has traded away this turn, by skipping or switching pile. */
+  swaps?: number;
   warned: boolean;
 }
 
@@ -86,6 +88,8 @@ export const LIMITS = {
 
 const SPEED_ROUND_SECONDS = 20;
 const ENEMY_PICK_OPTIONS = 4;
+/** Skips and pile switches allowed per turn: the drawer sees at most six cards. */
+export const MAX_SWAPS = 5;
 const WARN_AT_MS = 10_000;
 const UNDO_DEPTH = 40;
 const DECK_SIZE: Record<DeckName, number> = {
@@ -231,7 +235,7 @@ export function newGame(s: GameState): void {
 function beginTurn(s: GameState): void {
   s.turn = {
     wild: null, tier: null, card: null, options: null,
-    duration: 0, left: 0, endsAt: null, shotUsed: false, warned: false,
+    duration: 0, left: 0, endsAt: null, shotUsed: false, swaps: 0, warned: false,
   };
   s.phase = 'pick';
   syncWild(s);
@@ -288,6 +292,11 @@ export function pickOption(s: GameState, index: number): void {
   s.phase = 'reveal';
 }
 
+/** How many more times the drawer may skip or switch pile this turn. */
+export function swapsLeft(s: GameState): number {
+  return Math.max(0, MAX_SWAPS - (s.turn?.swaps ?? 0));
+}
+
 /** True while the drawer may still swap to a different pile. */
 export function canSwitchTier(s: GameState): boolean {
   const fx = wildFx(s);
@@ -299,6 +308,8 @@ export function canSwitchTier(s: GameState): boolean {
 export function switchTier(s: GameState, tier: Tier): void {
   const t = s.turn;
   if (!t || !canSwitchTier(s) || !Object.hasOwn(TIERS, tier) || tier === t.tier) return;
+  if (swapsLeft(s) === 0) return;
+  t.swaps = (t.swaps ?? 0) + 1;
   t.tier = tier;
   t.card = drawCard(s, tier);
 }
@@ -323,14 +334,19 @@ export function resume(s: GameState, now: number): void {
   t.endsAt = now + t.left;
 }
 
-/** Swap the current card for a new one. `shot` spends the Drink or Draw swap. */
+/**
+ * Swap the current card for a new one. A plain skip uses one of the turn's
+ * limited swaps; `shot` spends the Drink or Draw swap instead, which is extra.
+ */
 export function swapCard(s: GameState, now: number, shot = false): void {
   const t = s.turn;
   if ((s.phase !== 'reveal' && s.phase !== 'draw') || !t || !t.tier) return;
   if (shot && (wildFx(s) !== 'drinkOrDraw' || t.shotUsed)) return;
+  if (!shot && swapsLeft(s) === 0) return;
   pause(s, now); // give the drawer a moment to read the new card
   t.card = drawCard(s, t.tier);
   if (shot) t.shotUsed = true;
+  else t.swaps = (t.swaps ?? 0) + 1;
 }
 
 /** The timer hit zero (or the drawer gave up): on to the steal. */

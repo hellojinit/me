@@ -6,7 +6,7 @@
 import { TIERS, TIER_ORDER, type Tier } from './cards.ts';
 import {
   canSwitchTier, canUndo, cardsLeft, cardText, currentWild, guessers, isRunning, lastResult, leader,
-  otherTeam, pointsFor, stealers, turnSeconds, wildFx, LIMITS,
+  MAX_SWAPS, otherTeam, pointsFor, stealers, swapsLeft, turnSeconds, wildFx, LIMITS,
   type GameState, type HistoryEntry, type Phase, type TeamId,
 } from './engine.ts';
 import { html, type Safe } from './html.ts';
@@ -83,10 +83,17 @@ function openCard(s: GameState): Safe {
     </div>`;
 }
 
+/** "Skip card", then a running count once the first swap has been used. */
+function skipLabel(s: GameState): string {
+  const left = swapsLeft(s);
+  if (left === MAX_SWAPS) return 'Skip card';
+  return left === 0 ? 'No skips left' : `Skip card · ${left} left`;
+}
+
 function swapButtons(s: GameState): Safe {
   const shot = wildFx(s) === 'drinkOrDraw' && !s.turn!.shotUsed;
   return html`
-    <button class="btn" data-action="skip">Skip card</button>
+    <button class="btn" data-action="skip" ${swapsLeft(s) === 0 ? 'disabled' : ''}>${skipLabel(s)}</button>
     ${shot && html`<button class="btn" data-action="shot">Take a shot, new card</button>`}`;
 }
 
@@ -172,7 +179,7 @@ const screens: Record<Phase, (s: GameState) => Safe> = {
         ${canSwitchTier(s) && html`
           <div class="btn-row">
             ${TIER_ORDER.filter((tier) => tier !== s.turn!.tier).map((tier) => html`
-              <button class="btn switch ${tier}" data-action="switchTier" data-tier="${tier}"><i class="dot"></i>Switch to ${TIERS[tier].label}</button>`)}
+              <button class="btn switch ${tier}" data-action="switchTier" data-tier="${tier}" ${swapsLeft(s) === 0 ? 'disabled' : ''}><i class="dot"></i>Switch to ${TIERS[tier].label}</button>`)}
           </div>`}
       </div>
     </div>`,
