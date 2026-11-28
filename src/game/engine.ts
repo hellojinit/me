@@ -21,15 +21,13 @@ export interface Settings {
   /** A Wild card is flipped every N turns. 0 turns Wild cards off. */
   wildEvery: number;
   names: [string, string];
-  /** Optional player names per team, used to say whose turn it is to draw. */
-  rosters: [string[], string[]];
 }
 
 export interface Turn {
   wild: number | null;
   tier: Tier | null;
   card: number | null;
-  /** Enemy Pick: the three cards on offer. */
+  /** Enemy Pick: the cards on offer. */
   options: number[] | null;
   /** Timer length, ms left when paused, and the wall-clock end when running. */
   duration: number;
@@ -44,7 +42,6 @@ interface Snapshot {
   turn: Turn;
   team: TeamId;
   turnNo: number;
-  drawerIdx: [number, number];
   decks: Partial<Record<DeckName, number[]>>;
   lastDrawn: Partial<Record<DeckName, number>>;
 }
@@ -52,7 +49,6 @@ interface Snapshot {
 export interface HistoryEntry {
   turnNo: number;
   team: TeamId;
-  drawer: string | null;
   wild: string | null;
   fx: WildFx | null;
   tier: Tier;
@@ -78,7 +74,6 @@ export interface GameState {
   /** Counts every turn across both teams, starting at 1. */
   turnNo: number;
   team: TeamId;
-  drawerIdx: [number, number];
   turn: Turn | null;
   history: HistoryEntry[];
 }
@@ -90,6 +85,7 @@ export const LIMITS = {
 } as const;
 
 const SPEED_ROUND_SECONDS = 20;
+const ENEMY_PICK_OPTIONS = 4;
 const WARN_AT_MS = 10_000;
 const UNDO_DEPTH = 40;
 const DECK_SIZE: Record<DeckName, number> = {
@@ -114,7 +110,6 @@ export function defaultSettings(): Settings {
     timer: LIMITS.timer.fallback,
     wildEvery: LIMITS.wildEvery.fallback,
     names: ['Team A', 'Team B'],
-    rosters: [[], []],
   };
 }
 
@@ -129,7 +124,6 @@ export function createState(): GameState {
     lastDrawn: {},
     turnNo: 1,
     team: 0,
-    drawerIdx: [0, 0],
     turn: null,
     history: [],
   };
@@ -154,10 +148,6 @@ export function guessers(s: GameState): TeamId {
 /** The team that gets the steal guess when the timer runs out. */
 export function stealers(s: GameState): TeamId {
   return otherTeam(guessers(s));
-}
-export function drawerName(s: GameState, team: TeamId = s.team): string | null {
-  const roster = s.settings.rosters[team];
-  return roster.length ? roster[s.drawerIdx[team] % roster.length] : null;
 }
 export function turnSeconds(s: GameState): number {
   return wildFx(s) === 'speed' ? SPEED_ROUND_SECONDS : s.settings.timer;
@@ -237,11 +227,30 @@ function beginTurn(s: GameState): void {
     wild: null, tier: null, card: null, options: null,
     duration: 0, left: 0, endsAt: null, shotUsed: false, warned: false,
   };
+  s.phase = 'pick';
+  syncWild(s);
+}
+
+/** True when the Wild frequency setting calls for a Wild card on the current turn. */
+function wildDue(s: GameState): boolean {
   const every = s.settings.wildEvery;
-  if (every > 0 && s.turnNo % every === 0) {
-    s.turn.wild = drawCard(s, 'wild');
+  return every > 0 && s.turnNo % every === 0;
+}
+
+/**
+ * Make a turn that hasn't got going yet agree with the Wild setting: flip a
+ * Wild card if one is due, or take back one that no longer is. Runs at the
+ * start of every turn and again whenever the frequency is changed, so a
+ * change made in Settings applies to the turn on screen, not just the next.
+ */
+function syncWild(s: GameState): void {
+  const t = s.turn;
+  if (!t) return;
+  if (s.phase === 'pick' && t.wild == null && wildDue(s)) {
+    t.wild = drawCard(s, 'wild');
     s.phase = 'wild';
-  } else {
+  } else if (s.phase === 'wild' && !wildDue(s)) {
+    t.wild = null;
     s.phase = 'pick';
   }
 }
@@ -249,7 +258,7 @@ function beginTurn(s: GameState): void {
 export function acknowledgeWild(s: GameState): void {
   if (s.phase !== 'wild' || !s.turn) return;
   if (wildFx(s) === 'enemyPick') {
-    s.turn.options = [drawCard(s, 'unhinged'), drawCard(s, 'unhinged'), drawCard(s, 'unhinged')];
+    s.turn.options = Array.from({ length: ENEMY_PICK_OPTIONS }, () => drawCard(s, 'unhinged'));
     s.phase = 'enemyPick';
   } else {
     s.phase = 'pick';
@@ -268,9 +277,7 @@ export function pickOption(s: GameState, index: number): void {
   if (s.phase !== 'enemyPick' || !s.turn || !options || options[index] == null) return;
   s.turn.tier = 'unhinged';
   s.turn.card = options[index];
-  // The cards that weren't chosen go back to the bottom of the pile.
-  const pile = (s.decks.unhinged ??= []);
-  options.forEach((card, i) => { if (i !== index) pile.unshift(card); });
+  // The cards that weren't chosen stay out of the pile: they've been seen.
   s.turn.options = null;
   s.phase = 'reveal';
 }
@@ -342,7 +349,7 @@ export function finish(s: GameState, outcome: Outcome, winner: TeamId | null, no
   pause(s, now);
   const snap: Snapshot = clone({
     phase: s.phase, turn: t, team: s.team, turnNo: s.turnNo,
-    drawerIdx: s.drawerIdx, decks: s.decks, lastDrawn: s.lastDrawn,
+    decks: s.decks, lastDrawn: s.lastDrawn,
   });
   const fx = wildFx(s);
   const points = pointsFor(s, outcome);
@@ -352,7 +359,6 @@ export function finish(s: GameState, outcome: Outcome, winner: TeamId | null, no
   s.history.push({
     turnNo: s.turnNo,
     team: s.team,
-    drawer: drawerName(s),
     wild: currentWild(s)?.name ?? null,
     fx,
     tier: t.tier,
@@ -372,7 +378,6 @@ export function nextTurn(s: GameState): void {
   if (s.phase !== 'result') return;
   const last = lastResult(s);
   const encore = !!last && last.turnNo === s.turnNo && last.fx === 'encore' && last.scored;
-  s.drawerIdx[s.team] += 1;
   s.turnNo += 1;
   if (!encore) s.team = otherTeam(s.team);
   beginTurn(s);
@@ -399,10 +404,7 @@ export function adjustScore(s: GameState, team: TeamId, delta: number): void {
 
 /* ---------- Settings ---------- */
 
-const parseNames = (raw: string) =>
-  raw.split(/[,\n]/).map((name) => name.trim().slice(0, 24)).filter(Boolean).slice(0, 20);
-
-export type SettingField = 'name0' | 'name1' | 'roster0' | 'roster1' | 'target' | 'timer' | 'wildEvery';
+export type SettingField = 'name0' | 'name1' | 'target' | 'timer' | 'wildEvery';
 
 /** Apply one raw form value, clamping it to something sensible. */
 export function applySetting(s: GameState, field: SettingField, raw: string): void {
@@ -415,11 +417,9 @@ export function applySetting(s: GameState, field: SettingField, raw: string): vo
   switch (field) {
     case 'name0': set.names[0] = raw.trim().slice(0, 18) || 'Team A'; break;
     case 'name1': set.names[1] = raw.trim().slice(0, 18) || 'Team B'; break;
-    case 'roster0': set.rosters[0] = parseNames(raw); break;
-    case 'roster1': set.rosters[1] = parseNames(raw); break;
     case 'target': set.target = int('target'); break;
     case 'timer': set.timer = int('timer'); break;
-    case 'wildEvery': set.wildEvery = int('wildEvery'); break;
+    case 'wildEvery': set.wildEvery = int('wildEvery'); syncWild(s); break;
   }
 }
 
@@ -441,9 +441,6 @@ function restoreSettings(raw: unknown): Settings {
   out.timer = num('timer');
   out.wildEvery = num('wildEvery');
   if (isPair(raw.names, (n) => typeof n === 'string' && n.trim() !== '')) out.names = raw.names as [string, string];
-  if (isPair(raw.rosters, (r) => Array.isArray(r) && r.every((n) => typeof n === 'string'))) {
-    out.rosters = raw.rosters as [string[], string[]];
-  }
   return out;
 }
 
@@ -458,7 +455,7 @@ function validTurn(raw: unknown, phase: Phase): raw is Turn {
   if (endsAt !== null && typeof endsAt !== 'number') return false;
   // Each phase needs the data its screen is going to show.
   if (phase === 'wild' && wild === null) return false;
-  if (phase === 'enemyPick' && (!Array.isArray(options) || options.length !== 3)) return false;
+  if (phase === 'enemyPick' && (!Array.isArray(options) || options.length !== ENEMY_PICK_OPTIONS)) return false;
   if ((phase === 'reveal' || phase === 'draw' || phase === 'steal') && card === null) return false;
   return true;
 }
@@ -483,7 +480,6 @@ export function restore(raw: unknown): GameState {
   const usable =
     PHASES.includes(phase) &&
     isPair(raw.scores, isInt) &&
-    isPair(raw.drawerIdx, isInt) &&
     isTeam(raw.team) &&
     isInt(raw.turnNo) && raw.turnNo >= 1 &&
     validDecks(raw.decks) &&
@@ -496,7 +492,6 @@ export function restore(raw: unknown): GameState {
   return Object.assign(state, {
     phase,
     scores: raw.scores,
-    drawerIdx: raw.drawerIdx,
     team: raw.team,
     turnNo: raw.turnNo,
     decks: raw.decks,

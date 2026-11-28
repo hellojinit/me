@@ -21,11 +21,16 @@ let state: GameState = loadGame();
 
 /* ---------- Rendering ---------- */
 
+let shownPhase: string | null = null;
+
 function render(): void {
   try {
     boardEl.innerHTML = views.board(state).value;
     stageEl.innerHTML = views.stage(state).value;
-    stageEl.scrollTop = 0;
+    // Ease in when the screen changes, but not on every score tweak.
+    stageEl.classList.toggle('is-entering', state.phase !== shownPhase);
+    if (state.phase !== shownPhase) stageEl.scrollTop = 0;
+    shownPhase = state.phase;
     navEl.hidden = state.phase === 'setup';
     gateEl.hidden = state.adult;
     if (!state.adult && !gateEl.firstChild) gateEl.innerHTML = views.ageGate().value;
@@ -123,15 +128,21 @@ document.addEventListener('click', (event) => {
 
 /* ---------- Settings ---------- */
 
-document.addEventListener('input', (event) => {
+function onSettingEdit(event: Event): void {
   const field = event.target as HTMLInputElement;
   const key = field.dataset?.setting as SettingField | undefined;
   if (!key) return;
   game.applySetting(state, key, field.value);
   saveGame(state);
-  // Redraw only the scoreboard so the field being typed in keeps focus.
-  boardEl.innerHTML = views.board(state).value;
-});
+  // During setup the form lives in the stage, so only the scoreboard is
+  // redrawn and the field being typed in keeps focus. Mid-game the form is in
+  // a dialog and the screen behind it is refreshed too.
+  if (state.phase === 'setup') boardEl.innerHTML = views.board(state).value;
+  else render();
+}
+// Some browsers only fire `change` for a <select>, so listen for both.
+document.addEventListener('input', onSettingEdit);
+document.addEventListener('change', onSettingEdit);
 
 /* ---------- Hold to peek ---------- */
 
