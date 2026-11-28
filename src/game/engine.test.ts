@@ -88,6 +88,14 @@ test('when time runs out the other team can steal for one point', () => {
   assert.deepEqual(s.scores, [0, 1]);
 });
 
+test('a last-second guess can still be awarded after time runs out', () => {
+  const s = toDrawing(game(), 'unhinged');
+  g.timeUp(s);
+  g.finish(s, 'got', g.guessers(s), NOW);
+  assert.deepEqual(s.scores, [3, 0]);
+  assert.equal(g.lastResult(s)!.scored, true);
+});
+
 test('a steal cannot be recorded while the timer is still running', () => {
   const s = toDrawing(game());
   g.finish(s, 'stolen', 1, NOW);

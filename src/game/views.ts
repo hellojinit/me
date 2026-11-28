@@ -215,7 +215,8 @@ const screens: Record<Phase, (s: GameState) => Safe> = {
             : html`<div class="btn-row">
                 <button class="btn primary large" data-action="stolen">Stolen</button>
                 <button class="btn large" data-action="nope">Nope</button>
-              </div>`}
+              </div>
+              <button class="btn" data-action="got" data-team="${guessers(s)}">${team(s, guessers(s))} got it at the buzzer</button>`}
         </div>
       </div>`;
   },
