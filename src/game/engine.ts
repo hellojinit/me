@@ -33,7 +33,6 @@ export interface Turn {
   duration: number;
   left: number;
   endsAt: number | null;
-  shotUsed: boolean;
   /** Cards the drawer has traded away this turn, by skipping or switching pile. */
   swaps?: number;
   warned: boolean;
@@ -86,7 +85,8 @@ export const LIMITS = {
   wildEvery: { min: 0, max: 6, fallback: 3 },
 } as const;
 
-const SPEED_ROUND_SECONDS = 20;
+/** Turn length under the Speed Round Wild card. Keep in step with that card's text. */
+export const SPEED_ROUND_SECONDS = 30;
 const ENEMY_PICK_OPTIONS = 4;
 /** Skips and pile switches allowed per turn: the drawer sees at most six cards. */
 export const MAX_SWAPS = 5;
@@ -109,7 +109,7 @@ const clamp = (n: number, min: number, max: number) => Math.min(max, Math.max(mi
 const clone = <T>(value: T): T => JSON.parse(JSON.stringify(value));
 export const otherTeam = (team: TeamId): TeamId => (team === 0 ? 1 : 0);
 
-export function defaultSettings(): Settings {
+function defaultSettings(): Settings {
   return {
     target: LIMITS.target.fallback,
     timer: LIMITS.timer.fallback,
@@ -235,7 +235,7 @@ export function newGame(s: GameState): void {
 function beginTurn(s: GameState): void {
   s.turn = {
     wild: null, tier: null, card: null, options: null,
-    duration: 0, left: 0, endsAt: null, shotUsed: false, swaps: 0, warned: false,
+    duration: 0, left: 0, endsAt: null, swaps: 0, warned: false,
   };
   s.phase = 'pick';
   syncWild(s);
@@ -299,9 +299,8 @@ export function swapsLeft(s: GameState): number {
 
 /** True while the drawer may still swap to a different pile. */
 export function canSwitchTier(s: GameState): boolean {
-  const fx = wildFx(s);
-  // Under these Wild cards the other team made the choice, so it stands.
-  return s.phase === 'reveal' && fx !== 'enemyPick' && fx !== 'poison';
+  // Under Enemy Pick the other team chose the card, so it stands.
+  return s.phase === 'reveal' && wildFx(s) !== 'enemyPick';
 }
 
 /** Change of heart before the timer starts: trade the card for one from another pile. */
@@ -334,19 +333,14 @@ export function resume(s: GameState, now: number): void {
   t.endsAt = now + t.left;
 }
 
-/**
- * Swap the current card for a new one. A plain skip uses one of the turn's
- * limited swaps; `shot` spends the Drink or Draw swap instead, which is extra.
- */
-export function swapCard(s: GameState, now: number, shot = false): void {
+/** Skip the current card for another from the same pile, using one of the turn's swaps. */
+export function swapCard(s: GameState, now: number): void {
   const t = s.turn;
   if ((s.phase !== 'reveal' && s.phase !== 'draw') || !t || !t.tier) return;
-  if (shot && (wildFx(s) !== 'drinkOrDraw' || t.shotUsed)) return;
-  if (!shot && swapsLeft(s) === 0) return;
+  if (swapsLeft(s) === 0) return;
   pause(s, now); // give the drawer a moment to read the new card
   t.card = drawCard(s, t.tier);
-  if (shot) t.shotUsed = true;
-  else t.swaps = (t.swaps ?? 0) + 1;
+  t.swaps = (t.swaps ?? 0) + 1;
 }
 
 /** The timer hit zero (or the drawer gave up): on to the steal. */

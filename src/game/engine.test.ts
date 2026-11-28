@@ -33,7 +33,7 @@ test('card lists match the spec', () => {
   assert.equal(TIERS.regular.points, 2);
   assert.equal(TIERS.spicy.cards.length, 80);
   assert.equal(TIERS.unhinged.cards.length, 80);
-  assert.equal(WILD.length, 32);
+  assert.equal(WILD.length, 21);
   for (const list of [TIERS.regular.cards, TIERS.spicy.cards, TIERS.unhinged.cards, WILD.map((w) => w.name)]) {
     assert.equal(new Set(list).size, list.length, 'no duplicate cards');
   }
@@ -107,16 +107,12 @@ test('the drawer can switch piles before the timer starts, but not after', () =>
   assert.deepEqual(s.scores, [2, 0], 'scores the pile that was finally drawn from');
 });
 
-test('piles chosen by the other team cannot be switched', () => {
-  const poison = game('poison');
-  g.pickTier(poison, 'unhinged');
-  assert.equal(g.canSwitchTier(poison), false);
-  g.switchTier(poison, 'regular');
-  assert.equal(poison.turn!.tier, 'unhinged');
-
-  const enemy = game('enemyPick');
-  g.pickOption(enemy, 0);
-  assert.equal(g.canSwitchTier(enemy), false);
+test('a card chosen by the other team cannot be switched', () => {
+  const s = game('enemyPick');
+  g.pickOption(s, 0);
+  assert.equal(g.canSwitchTier(s), false);
+  g.switchTier(s, 'regular');
+  assert.equal(s.turn!.tier, 'unhinged');
 });
 
 test('a last-second guess can still be awarded after time runs out', () => {
@@ -134,9 +130,11 @@ test('a steal cannot be recorded while the timer is still running', () => {
   assert.deepEqual(s.scores, [0, 0]);
 });
 
-test('Speed Round shortens the timer to 20 seconds', () => {
+test('Speed Round shortens the timer to the length its card promises', () => {
+  const card = WILD.find((w) => w.fx === 'speed')!;
+  assert.ok(card.rule.includes(`${g.SPEED_ROUND_SECONDS} seconds`), 'card text matches the rule');
   const s = toDrawing(game('speed'));
-  assert.equal(g.timeLeft(s, NOW), 20_000);
+  assert.equal(g.timeLeft(s, NOW), 30_000);
 });
 
 test('Double Down doubles card points and steals', () => {
@@ -225,23 +223,6 @@ test('Encore gives the same team another turn only if it scored', () => {
   assert.equal(missed.team, 1);
 });
 
-test('Drink or Draw allows exactly one shot swap, and only with that Wild card', () => {
-  const s = game('drinkOrDraw');
-  g.pickTier(s, 'spicy');
-  const first = s.turn!.card;
-  g.swapCard(s, NOW, true);
-  assert.notEqual(s.turn!.card, first);
-  const second = s.turn!.card;
-  g.swapCard(s, NOW, true);
-  assert.equal(s.turn!.card, second, 'second shot is ignored');
-
-  const plain = game();
-  g.pickTier(plain, 'spicy');
-  const card = plain.turn!.card;
-  g.swapCard(plain, NOW, true);
-  assert.equal(plain.turn!.card, card);
-});
-
 test('a turn allows five swaps in total across skips and pile switches', () => {
   const s = game();
   g.pickTier(s, 'spicy');
@@ -269,13 +250,6 @@ test('a turn allows five swaps in total across skips and pile switches', () => {
   g.finish(s, 'nope', null, NOW);
   g.nextTurn(s);
   assert.equal(g.swapsLeft(s), 5, 'every turn starts with a full allowance');
-});
-
-test('the Drink or Draw shot does not use up a skip', () => {
-  const s = game('drinkOrDraw');
-  g.pickTier(s, 'spicy');
-  g.swapCard(s, NOW, true);
-  assert.equal(g.swapsLeft(s), 5);
 });
 
 test('skipping a card mid-turn pauses the timer', () => {
