@@ -22,6 +22,8 @@ let state: GameState = loadGame();
 /* ---------- Rendering ---------- */
 
 let shownPhase: string | null = null;
+/** Set when the card was just swapped, so the next render animates the new one in. */
+let dealing = false;
 
 function render(): void {
   try {
@@ -31,6 +33,9 @@ function render(): void {
     stageEl.classList.toggle('is-entering', state.phase !== shownPhase);
     if (state.phase !== shownPhase) stageEl.scrollTop = 0;
     shownPhase = state.phase;
+    // A skipped card is replaced with a little deal-in so the swap is obvious.
+    if (dealing) stageEl.querySelector('.card, .secret')?.classList.add('is-dealt');
+    dealing = false;
     announceWin();
     navEl.hidden = state.phase === 'setup';
     gateEl.hidden = state.adult;
@@ -87,10 +92,11 @@ const actions: Record<string, (button: HTMLElement) => void> = {
   ackWild: () => game.acknowledgeWild(state),
   pick: (b) => game.pickTier(state, b.dataset.tier as Tier),
   option: (b) => game.pickOption(state, Number(b.dataset.index)),
+  switchTier: (b) => { game.switchTier(state, b.dataset.tier as Tier); dealing = true; },
   startTimer: () => game.startTimer(state, now()),
   pause: () => (game.isRunning(state) ? game.pause(state, now()) : game.resume(state, now())),
-  skip: () => game.swapCard(state, now()),
-  shot: () => game.swapCard(state, now(), true),
+  skip: () => { game.swapCard(state, now()); dealing = true; },
+  shot: () => { game.swapCard(state, now(), true); dealing = true; },
   giveUp: () => { game.pause(state, now()); game.timeUp(state); cues.end(); },
   got: (b) => { game.finish(state, 'got', teamOf(b), now()); scoreCue(); },
   stolen: () => { game.finish(state, 'stolen', game.stealers(state), now()); scoreCue(); },

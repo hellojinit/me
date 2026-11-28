@@ -89,6 +89,7 @@ const ENEMY_PICK_OPTIONS = 4;
 const WARN_AT_MS = 10_000;
 const UNDO_DEPTH = 40;
 const DECK_SIZE: Record<DeckName, number> = {
+  regular: TIERS.regular.cards.length,
   spicy: TIERS.spicy.cards.length,
   unhinged: TIERS.unhinged.cards.length,
   wild: WILD.length,
@@ -271,7 +272,7 @@ export function acknowledgeWild(s: GameState): void {
 }
 
 export function pickTier(s: GameState, tier: Tier): void {
-  if (s.phase !== 'pick' || !s.turn || !(tier in TIERS)) return;
+  if (s.phase !== 'pick' || !s.turn || !Object.hasOwn(TIERS, tier)) return;
   s.turn.tier = tier;
   s.turn.card = drawCard(s, tier);
   s.phase = 'reveal';
@@ -285,6 +286,21 @@ export function pickOption(s: GameState, index: number): void {
   // The cards that weren't chosen stay out of the pile: they've been seen.
   s.turn.options = null;
   s.phase = 'reveal';
+}
+
+/** True while the drawer may still swap to a different pile. */
+export function canSwitchTier(s: GameState): boolean {
+  const fx = wildFx(s);
+  // Under these Wild cards the other team made the choice, so it stands.
+  return s.phase === 'reveal' && fx !== 'enemyPick' && fx !== 'poison';
+}
+
+/** Change of heart before the timer starts: trade the card for one from another pile. */
+export function switchTier(s: GameState, tier: Tier): void {
+  const t = s.turn;
+  if (!t || !canSwitchTier(s) || !Object.hasOwn(TIERS, tier) || tier === t.tier) return;
+  t.tier = tier;
+  t.card = drawCard(s, tier);
 }
 
 export function startTimer(s: GameState, now: number): void {
@@ -453,7 +469,7 @@ function validTurn(raw: unknown, phase: Phase): raw is Turn {
   if (!isObj(raw)) return false;
   const { wild, tier, card, options, duration, left, endsAt } = raw;
   if (wild !== null && !isIndex(wild, DECK_SIZE.wild)) return false;
-  if (tier !== null && tier !== 'spicy' && tier !== 'unhinged') return false;
+  if (tier !== null && !(typeof tier === 'string' && Object.hasOwn(TIERS, tier))) return false;
   if (card !== null && !(tier && isIndex(card, DECK_SIZE[tier as Tier]))) return false;
   if (options !== null && !(Array.isArray(options) && options.every((o) => isIndex(o, DECK_SIZE.unhinged)))) return false;
   if (typeof duration !== 'number' || typeof left !== 'number') return false;

@@ -19,7 +19,7 @@ function game(fx?: WildFx, settings: Partial<g.Settings> = {}): g.GameState {
   return s;
 }
 /** Play from the pile choice through to a running timer. */
-function toDrawing(s: g.GameState, tier: 'spicy' | 'unhinged' = 'spicy'): g.GameState {
+function toDrawing(s: g.GameState, tier: 'regular' | 'spicy' | 'unhinged' = 'spicy'): g.GameState {
   if (s.phase === 'enemyPick') g.pickOption(s, 0);
   else g.pickTier(s, tier);
   g.startTimer(s, NOW);
@@ -29,10 +29,12 @@ function toDrawing(s: g.GameState, tier: 'spicy' | 'unhinged' = 'spicy'): g.Game
 beforeEach(() => g.setRandom(Math.random));
 
 test('card lists match the spec', () => {
+  assert.equal(TIERS.regular.cards.length, 80);
+  assert.equal(TIERS.regular.points, 2);
   assert.equal(TIERS.spicy.cards.length, 80);
   assert.equal(TIERS.unhinged.cards.length, 80);
   assert.equal(WILD.length, 32);
-  for (const list of [TIERS.spicy.cards, TIERS.unhinged.cards, WILD.map((w) => w.name)]) {
+  for (const list of [TIERS.regular.cards, TIERS.spicy.cards, TIERS.unhinged.cards, WILD.map((w) => w.name)]) {
     assert.equal(new Set(list).size, list.length, 'no duplicate cards');
   }
 });
@@ -86,6 +88,35 @@ test('when time runs out the other team can steal for one point', () => {
   assert.equal(g.stealers(s), 1);
   g.finish(s, 'stolen', g.stealers(s), NOW);
   assert.deepEqual(s.scores, [0, 1]);
+});
+
+test('the drawer can switch piles before the timer starts, but not after', () => {
+  const s = game();
+  g.pickTier(s, 'spicy');
+  g.switchTier(s, 'unhinged');
+  assert.equal(s.turn!.tier, 'unhinged');
+  assert.ok(TIERS.unhinged.cards.includes(g.cardText(s)));
+  g.switchTier(s, 'regular');
+  assert.equal(s.turn!.tier, 'regular');
+  assert.equal(s.decks.spicy!.length, 79, 'the card given up is not dealt again');
+
+  g.startTimer(s, NOW);
+  g.switchTier(s, 'spicy');
+  assert.equal(s.turn!.tier, 'regular');
+  g.finish(s, 'got', 0, NOW);
+  assert.deepEqual(s.scores, [2, 0], 'scores the pile that was finally drawn from');
+});
+
+test('piles chosen by the other team cannot be switched', () => {
+  const poison = game('poison');
+  g.pickTier(poison, 'unhinged');
+  assert.equal(g.canSwitchTier(poison), false);
+  g.switchTier(poison, 'regular');
+  assert.equal(poison.turn!.tier, 'unhinged');
+
+  const enemy = game('enemyPick');
+  g.pickOption(enemy, 0);
+  assert.equal(g.canSwitchTier(enemy), false);
 });
 
 test('a last-second guess can still be awarded after time runs out', () => {
