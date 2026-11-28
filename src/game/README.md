@@ -5,7 +5,7 @@ intentionally not linked from the rest of the site.
 
 | File | What it holds |
 |---|---|
-| `cards.ts` | The Spicy, Unhinged and Wild card lists. Edit cards here. |
+| `cards.ts` | The Regular, Spicy, Unhinged and Wild card lists. Edit cards here. |
 | `engine.ts` | The rules: turns, decks, timer maths, scoring, Wild effects, undo, and validation of saved games. No DOM. |
 | `engine.test.ts` | Tests for the rules. Run with `npm test`. |
 | `views.ts` | One function per screen, returning markup from the game state. |

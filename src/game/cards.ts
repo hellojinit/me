@@ -1,6 +1,6 @@
 /** Card data for Draw or Die. Pure data, no logic. */
 
-export type Tier = 'spicy' | 'unhinged';
+export type Tier = 'regular' | 'spicy' | 'unhinged';
 
 /** Wild cards whose rule changes what the app does (or what it reminds people of). */
 export type WildFx =
@@ -13,6 +13,24 @@ export interface WildCard {
   rule: string;
   fx?: WildFx;
 }
+
+/** Everyday prompts with nothing rude about them, for an easier turn. */
+export const REGULAR: readonly string[] = [
+  'Traffic jam', 'Karaoke night', 'Brain freeze', 'Flat tire', 'Sunburn', 'Food coma',
+  'Selfie stick', 'Road trip', 'Jet lag', 'Photobomb', 'Blind date', 'Hot air balloon',
+  'Roller coaster', 'Pizza delivery', 'Bad haircut', 'Wedding cake', 'Moving day', 'Group chat',
+  'Parallel parking', 'Yoga class', 'Black Friday', 'Lost luggage', 'First day of school',
+  'Midnight snack', 'Alarm clock', 'Bed head', 'Couch potato', 'Dog walker', 'Cat video',
+  'Speed bump', 'Camping trip', 'Beach volleyball', 'Ice cream truck', 'Haunted house',
+  'Snowball fight', 'Treasure map', 'Tooth fairy', 'Fire drill', 'Dentist appointment',
+  'Coffee addict', 'Monday morning', 'Laundry day', 'Lawn mower', 'Garage sale', 'Surprise party',
+  'Birthday candles', 'Lemonade stand', 'Tug of war', 'Hide and seek', 'Pillow fight',
+  'Sleepwalking', 'Stage fright', 'Mic drop', 'Air guitar', 'Dad joke', 'Photo finish', 'Marathon',
+  'Gym membership', "New Year's resolution", 'Wi-Fi password', 'Low battery', 'Spam email',
+  'Video call', 'Autocorrect', 'Password reset', 'Elevator music', 'Fortune cookie', 'Food truck',
+  'All-you-can-eat buffet', 'Leftovers', 'Burnt toast', 'Spilled coffee', 'Hiccups', 'Goosebumps',
+  'Sweet tooth', 'Lost keys', 'Rush hour', 'Speeding ticket', 'Window shopping', 'Tourist trap',
+];
 
 export const SPICY: readonly string[] = [
   'OnlyFans model', 'Walk of shame', 'Booty call', 'Thirst trap', 'Sugar daddy', 'Strip poker',
@@ -88,7 +106,11 @@ export const WILD: readonly WildCard[] = [
   { name: "Dealer's Choice", rule: "Invent one rule for the other team's next turn.", fx: 'dealersChoice' },
 ];
 
+/** The piles in the order they are offered, mildest first. */
+export const TIER_ORDER: readonly Tier[] = ['regular', 'spicy', 'unhinged'];
+
 export const TIERS: Record<Tier, { label: string; points: number; cards: readonly string[] }> = {
+  regular: { label: 'Regular', points: 2, cards: REGULAR },
   spicy: { label: 'Spicy', points: 2, cards: SPICY },
   unhinged: { label: 'Unhinged', points: 3, cards: UNHINGED },
 };

@@ -3,9 +3,9 @@
  * them touch the DOM or change the game. Buttons carry a `data-action` that
  * app.ts maps to a game transition.
  */
-import { TIERS, type Tier } from './cards.ts';
+import { TIERS, TIER_ORDER, type Tier } from './cards.ts';
 import {
-  canUndo, cardsLeft, cardText, currentWild, guessers, isRunning, lastResult, leader,
+  canSwitchTier, canUndo, cardsLeft, cardText, currentWild, guessers, isRunning, lastResult, leader,
   otherTeam, pointsFor, stealers, turnSeconds, wildFx, LIMITS,
   type GameState, type HistoryEntry, type Phase, type TeamId,
 } from './engine.ts';
@@ -144,7 +144,7 @@ const screens: Record<Phase, (s: GameState) => Safe> = {
           <p class="kicker">${team(s, s.team)} is drawing</p>
           <h2 class="heading">${poison ? `${team(s, otherTeam(s.team))}, choose their pile` : 'Pick a pile'}</h2>
         </header>
-        <div class="piles">${pile('spicy')}${pile('unhinged')}</div>
+        <div class="piles">${TIER_ORDER.map(pile)}</div>
       </div>`;
   },
 
@@ -169,6 +169,11 @@ const screens: Record<Phase, (s: GameState) => Safe> = {
       <div class="col">
         <button class="btn primary large" data-action="startTimer">Start ${turnSeconds(s)}s timer</button>
         <div class="btn-row">${swapButtons(s)}</div>
+        ${canSwitchTier(s) && html`
+          <div class="btn-row">
+            ${TIER_ORDER.filter((tier) => tier !== s.turn!.tier).map((tier) => html`
+              <button class="btn switch ${tier}" data-action="switchTier" data-tier="${tier}"><i class="dot"></i>Switch to ${TIERS[tier].label}</button>`)}
+          </div>`}
       </div>
     </div>`,
 
@@ -368,9 +373,8 @@ export function rulesDialog(s: GameState): Safe {
   return dialog('Rules', html`
     <ol class="rules">
       <li>Teams take turns. Each team rotates who draws.</li>
-      <li>The drawer picks a pile: Spicy is worth 2 points, Unhinged is worth 3.</li>
+      <li>The drawer picks a pile: Regular and Spicy are worth 2 points, Unhinged is worth 3.</li>
       <li>Only the drawer sees the card. Hold it to peek, then start the timer.</li>
-      <li>No letters, numbers or symbols in the drawing.</li>
       <li>If the team guesses it in time, they score the card's points.</li>
       <li>If time runs out, the other team gets one steal guess for 1 point.</li>
       <li>Wild cards change the rules for a single turn.</li>

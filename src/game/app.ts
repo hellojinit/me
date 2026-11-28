@@ -92,6 +92,7 @@ const actions: Record<string, (button: HTMLElement) => void> = {
   ackWild: () => game.acknowledgeWild(state),
   pick: (b) => game.pickTier(state, b.dataset.tier as Tier),
   option: (b) => game.pickOption(state, Number(b.dataset.index)),
+  switchTier: (b) => { game.switchTier(state, b.dataset.tier as Tier); dealing = true; },
   startTimer: () => game.startTimer(state, now()),
   pause: () => (game.isRunning(state) ? game.pause(state, now()) : game.resume(state, now())),
   skip: () => { game.swapCard(state, now()); dealing = true; },
