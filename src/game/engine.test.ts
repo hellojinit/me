@@ -252,6 +252,20 @@ test('undo leaves manual score corrections alone', () => {
   assert.deepEqual(s.scores, [0, 4]);
 });
 
+test('going back to setup clears the game but keeps the settings', () => {
+  const s = toDrawing(game(undefined, { target: 40, names: ['Reds', 'Blues'] }));
+  s.adult = true;
+  g.finish(s, 'got', 0, NOW);
+  g.backToSetup(s);
+  assert.equal(s.phase, 'setup');
+  assert.deepEqual(s.scores, [0, 0]);
+  assert.equal(s.history.length, 0);
+  assert.equal(s.turn, null);
+  assert.equal(s.adult, true);
+  assert.equal(s.settings.target, 40);
+  assert.deepEqual(s.settings.names, ['Reds', 'Blues']);
+});
+
 test('the leader is the team at or past the target and ahead', () => {
   const s = game(undefined, { target: 5 });
   s.scores = [4, 3];

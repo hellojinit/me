@@ -83,7 +83,7 @@ const scoreCue = () => { if (!views.isOver(state)) cues.score(); };
 const actions: Record<string, (button: HTMLElement) => void> = {
   confirmAdult: () => game.confirmAdult(state),
   start: () => game.newGame(state),
-  newGame: () => { closeDialog(); game.newGame(state); },
+  newGame: () => { closeDialog(); game.backToSetup(state); },
   ackWild: () => game.acknowledgeWild(state),
   pick: (b) => game.pickTier(state, b.dataset.tier as Tier),
   option: (b) => game.pickOption(state, Number(b.dataset.index)),
@@ -102,11 +102,7 @@ const actions: Record<string, (button: HTMLElement) => void> = {
   rules: () => openDialog(views.rulesDialog(state)),
   settings: () => openDialog(views.settingsDialog(state)),
   close: closeDialog,
-  reset: () => {
-    const { adult, settings } = state;
-    clearGame();
-    state = Object.assign(game.createState(), { adult, settings });
-  },
+  reset: () => { clearGame(); game.backToSetup(state); },
 };
 
 const CONFIRM_WINDOW_MS = 2500;

@@ -215,10 +215,15 @@ export function confirmAdult(s: GameState): void {
   s.adult = true;
 }
 
-/** Start over, keeping settings and the age confirmation. */
-export function newGame(s: GameState): void {
+/** Abandon the game and go back to the setup screen, keeping settings and the age confirmation. */
+export function backToSetup(s: GameState): void {
   const { adult, settings } = s;
   Object.assign(s, createState(), { adult, settings });
+}
+
+/** Start a fresh game from the setup screen. */
+export function newGame(s: GameState): void {
+  backToSetup(s);
   beginTurn(s);
 }
 
