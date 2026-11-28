@@ -1,5 +1,5 @@
 /**
- * Game rules for Draw or Die.
+ * Game rules for Louvre After Dark.
  *
  * Everything here is plain data in, plain data out: no DOM, no storage, no
  * clock (callers pass `now`). Each transition checks that it is legal in the

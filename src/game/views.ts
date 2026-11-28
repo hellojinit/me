@@ -94,7 +94,7 @@ const screens: Record<Phase, (s: GameState) => Safe> = {
   setup: (s) => html`
     <div class="view">
       <header class="masthead">
-        <h1 class="title">Draw or Die</h1>
+        <h1 class="title">Louvre After Dark</h1>
         <p class="lede">Two teams, one iPad, no dignity.</p>
       </header>
       ${settingsForm(s)}
@@ -281,7 +281,7 @@ export function ageGate(): Safe {
     <div class="view split">
       <header class="col masthead">
         <p class="kicker alert">Adults only · 18+</p>
-        <h1 class="title">Draw or Die</h1>
+        <h1 class="title">Louvre After Dark</h1>
       </header>
       <div class="col">
         <p class="lede">A drawing game for grown-ups. The cards are crude and explicit. If that isn't for you, or you're under 18, this is your exit.</p>

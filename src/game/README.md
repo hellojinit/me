@@ -1,4 +1,4 @@
-# Draw or Die
+# Louvre After Dark
 
 The party game served at `/game` (page shell: `src/pages/game.astro`). It is
 intentionally not linked from the rest of the site.
