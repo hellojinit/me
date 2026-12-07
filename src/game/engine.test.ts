@@ -33,7 +33,7 @@ test('card lists match the spec', () => {
   assert.equal(TIERS.regular.points, 2);
   assert.equal(TIERS.spicy.cards.length, 120);
   assert.equal(TIERS.unhinged.cards.length, 120);
-  assert.equal(WILD.length, 21);
+  assert.equal(WILD.length, 24);
   for (const list of [TIERS.regular.cards, TIERS.spicy.cards, TIERS.unhinged.cards, WILD.map((w) => w.name)]) {
     assert.equal(new Set(list).size, list.length, 'no duplicate cards');
   }
@@ -129,6 +129,19 @@ test('a steal cannot be recorded while the timer is still running', () => {
   g.finish(s, 'stolen', 1, NOW);
   assert.equal(s.phase, 'draw');
   assert.deepEqual(s.scores, [0, 0]);
+});
+
+test('Half Time halves the timer and adds a point, but not to a steal', () => {
+  const got = toDrawing(game('halfTime'), 'unhinged');
+  assert.equal(g.timeLeft(got, NOW), 30_000);
+  g.finish(got, 'got', 0, NOW);
+  assert.deepEqual(got.scores, [4, 0]);
+
+  const odd = toDrawing(game('halfTime', { timer: 45 }));
+  assert.equal(g.timeLeft(odd, NOW), 23_000, 'an odd timer rounds up');
+  g.timeUp(odd);
+  g.finish(odd, 'stolen', 1, NOW);
+  assert.deepEqual(odd.scores, [0, 1]);
 });
 
 test('Speed Round shortens the timer to the length its card promises', () => {

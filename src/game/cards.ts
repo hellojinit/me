@@ -5,7 +5,7 @@ export type Tier = 'regular' | 'spicy' | 'unhinged';
 /** Wild cards whose rule changes what the app does (or what it reminds people of). */
 export type WildFx =
   | 'speed' | 'steal' | 'enemyPick' | 'double' | 'truthOrDare'
-  | 'traitor' | 'hostage' | 'encore' | 'dealersChoice';
+  | 'traitor' | 'hostage' | 'encore' | 'dealersChoice' | 'halfTime';
 
 export interface WildCard {
   name: string;
@@ -114,6 +114,9 @@ export const WILD: readonly WildCard[] = [
   { name: 'Two Artists', rule: 'You and a teammate draw at the same time. Chaos encouraged.' },
   { name: 'Encore', rule: 'Score this turn and you go again immediately.', fx: 'encore' },
   { name: "Dealer's Choice", rule: "Invent one rule for the other team's next turn.", fx: 'dealersChoice' },
+  { name: 'Half Time', rule: 'You get half the usual time, but the card is worth one extra point.', fx: 'halfTime' },
+  { name: 'Three Strikes', rule: "Your team gets three wrong guesses, then they're out." },
+  { name: 'Etch A Sketch', rule: 'Horizontal and vertical lines only. No curves, no diagonals.' },
 ];
 
 /** The piles in the order they are offered, mildest first. */
