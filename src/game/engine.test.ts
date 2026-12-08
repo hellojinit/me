@@ -33,7 +33,7 @@ test('card lists match the spec', () => {
   assert.equal(TIERS.regular.points, 2);
   assert.equal(TIERS.spicy.cards.length, 120);
   assert.equal(TIERS.unhinged.cards.length, 120);
-  assert.equal(WILD.length, 24);
+  assert.equal(WILD.length, 26);
   for (const list of [TIERS.regular.cards, TIERS.spicy.cards, TIERS.unhinged.cards, WILD.map((w) => w.name)]) {
     assert.equal(new Set(list).size, list.length, 'no duplicate cards');
   }

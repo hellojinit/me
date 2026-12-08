@@ -117,6 +117,8 @@ export const WILD: readonly WildCard[] = [
   { name: 'Half Time', rule: 'You get half the usual time, but the card is worth one extra point.', fx: 'halfTime' },
   { name: 'Three Strikes', rule: "Your team gets three wrong guesses, then they're out." },
   { name: 'Etch A Sketch', rule: 'Horizontal and vertical lines only. No curves, no diagonals.' },
+  { name: 'Interview', rule: 'The other team fires personal questions at you. Answer every one while you draw.' },
+  { name: 'Compliments Only', rule: 'Compliment a different person in the room every five seconds while you draw.' },
 ];
 
 /** The piles in the order they are offered, mildest first. */
