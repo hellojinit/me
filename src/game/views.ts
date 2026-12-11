@@ -295,6 +295,7 @@ function resultNotes(s: GameState, e: HistoryEntry): string[] {
   const failed = !e.scored;
   switch (e.fx) {
     case 'double': return e.winner != null ? ['Points doubled.'] : [];
+    case 'halfTime': return e.outcome === 'got' ? ['Includes the extra point for beating the short clock.'] : [];
     case 'traitor': return e.outcome === 'got' ? [`The points go to ${them}.`] : [];
     case 'encore': return e.scored ? [`${us} goes again right away.`] : [];
     case 'truthOrDare': return failed ? [`${them} gives the drawer a truth or a dare.`] : [];

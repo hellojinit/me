@@ -151,7 +151,10 @@ export function stealers(s: GameState): TeamId {
   return otherTeam(guessers(s));
 }
 export function turnSeconds(s: GameState): number {
-  return wildFx(s) === 'speed' ? SPEED_ROUND_SECONDS : s.settings.timer;
+  const fx = wildFx(s);
+  if (fx === 'speed') return SPEED_ROUND_SECONDS;
+  if (fx === 'halfTime') return Math.ceil(s.settings.timer / 2);
+  return s.settings.timer;
 }
 export function timeLeft(s: GameState, now: number): number {
   const t = s.turn;
@@ -171,6 +174,7 @@ export function pointsFor(s: GameState, outcome: Outcome): number {
   const fx = wildFx(s);
   let points = outcome === 'stolen' ? 1 : TIERS[tier].points;
   if (fx === 'double') points *= 2;
+  if (fx === 'halfTime' && outcome === 'got') points += 1; // the bonus is for beating the short clock, not for a steal
   return points;
 }
 /** The team that has reached the target and is ahead, if any. */
