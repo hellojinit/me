@@ -213,6 +213,14 @@ function drawCard(s: GameState, deck: DeckName): number {
   return card;
 }
 
+/** Wild cards are picked at random every time, so they can come round again, just never twice in a row. */
+function drawWild(s: GameState): number {
+  let card = Math.floor(random() * WILD.length);
+  if (card === s.lastDrawn.wild) card = (card + 1 + Math.floor(random() * (WILD.length - 1))) % WILD.length;
+  s.lastDrawn.wild = card;
+  return card;
+}
+
 /* ---------- Transitions ---------- */
 
 export function confirmAdult(s: GameState): void {
@@ -256,12 +264,18 @@ function syncWild(s: GameState): void {
   const t = s.turn;
   if (!t) return;
   if (s.phase === 'pick' && t.wild == null && wildDue(s)) {
-    t.wild = drawCard(s, 'wild');
+    t.wild = drawWild(s);
     s.phase = 'wild';
   } else if (s.phase === 'wild' && !wildDue(s)) {
     t.wild = null;
     s.phase = 'pick';
   }
+}
+
+/** Swap the Wild card just flipped for a different one, before the turn gets going. */
+export function redrawWild(s: GameState): void {
+  if (s.phase !== 'wild' || !s.turn) return;
+  s.turn.wild = drawWild(s);
 }
 
 export function acknowledgeWild(s: GameState): void {

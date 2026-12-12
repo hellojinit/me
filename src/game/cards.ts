@@ -4,7 +4,7 @@ export type Tier = 'regular' | 'spicy' | 'unhinged';
 
 /** Wild cards whose rule changes what the app does (or what it reminds people of). */
 export type WildFx =
-  | 'speed' | 'steal' | 'enemyPick' | 'double' | 'truthOrDare'
+  | 'speed' | 'steal' | 'enemyPick' | 'double'
   | 'traitor' | 'hostage' | 'encore' | 'dealersChoice' | 'halfTime';
 
 export interface WildCard {
@@ -106,7 +106,6 @@ export const WILD: readonly WildCard[] = [
   { name: 'No Undo', rule: 'The undo button and eraser are banned. Live with it.' },
   { name: 'Hot Seat', rule: 'You choose the ONLY teammate allowed to guess.' },
   { name: 'Elbow Grease', rule: 'Draw with your elbow. Or your nose. Your call.' },
-  { name: 'Truth or Dare', rule: 'Fail and the other team gives you a truth or a dare.', fx: 'truthOrDare' },
   { name: 'Traitor', rule: 'Draw for the OTHER team. Any points go to them.', fx: 'traitor' },
   { name: 'Dots Only', rule: 'Pointillism era. Dots only, no lines.' },
   { name: 'Sideways', rule: 'Rotate the iPad 90° and draw it sideways.' },

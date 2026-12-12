@@ -33,7 +33,7 @@ test('card lists match the spec', () => {
   assert.equal(TIERS.regular.points, 2);
   assert.equal(TIERS.spicy.cards.length, 120);
   assert.equal(TIERS.unhinged.cards.length, 120);
-  assert.equal(WILD.length, 26);
+  assert.equal(WILD.length, 25);
   for (const list of [TIERS.regular.cards, TIERS.spicy.cards, TIERS.unhinged.cards, WILD.map((w) => w.name)]) {
     assert.equal(new Set(list).size, list.length, 'no duplicate cards');
   }
@@ -187,6 +187,28 @@ test('Enemy Pick offers four Unhinged cards and all four leave the pile', () => 
   assert.equal(s.turn!.card, options[1]);
   assert.equal(s.decks.unhinged!.length, TIERS.unhinged.cards.length - 4);
   for (const card of options) assert.ok(!s.decks.unhinged!.includes(card));
+});
+
+test('Wild cards are random, can come round again, and can be swapped before the turn starts', () => {
+  const s = game(undefined, { wildEvery: 1 });
+  g.nextTurn(s); // no-op outside the result screen
+  const seen: number[] = [];
+  for (let i = 0; i < WILD.length * 8; i++) {
+    g.applySetting(s, 'wildEvery', '1');
+    assert.equal(s.phase, 'wild');
+    const first = s.turn!.wild!;
+    g.redrawWild(s);
+    assert.equal(s.phase, 'wild');
+    assert.notEqual(s.turn!.wild, first);
+    seen.push(first, s.turn!.wild!);
+    g.applySetting(s, 'wildEvery', '0');
+  }
+  for (let i = 1; i < seen.length; i++) assert.notEqual(seen[i], seen[i - 1]);
+  assert.ok(seen.length > new Set(seen).size);
+  assert.ok(seen.every((i) => i >= 0 && i < WILD.length));
+
+  g.redrawWild(s); // no Wild card on screen: nothing happens
+  assert.equal(s.turn!.wild, null);
 });
 
 test('Wild cards on every turn start with the very first turn', () => {
