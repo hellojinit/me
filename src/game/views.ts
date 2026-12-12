@@ -125,6 +125,7 @@ const screens: Record<Phase, (s: GameState) => Safe> = {
       <div class="col">
         <p class="kicker">${team(s, s.team)} is drawing. This turn only.</p>
         <button class="btn primary large" data-action="ackWild">Got it</button>
+        <button class="btn" data-action="newWild">New wild card</button>
       </div>
     </div>`,
 
@@ -292,13 +293,11 @@ function resultHeadline(s: GameState, e: HistoryEntry): string {
 function resultNotes(s: GameState, e: HistoryEntry): string[] {
   const us = team(s, e.team);
   const them = team(s, otherTeam(e.team));
-  const failed = !e.scored;
   switch (e.fx) {
     case 'double': return e.winner != null ? ['Points doubled.'] : [];
     case 'halfTime': return e.outcome === 'got' ? ['Includes the extra point for beating the short clock.'] : [];
     case 'traitor': return e.outcome === 'got' ? [`The points go to ${them}.`] : [];
     case 'encore': return e.scored ? [`${us} goes again right away.`] : [];
-    case 'truthOrDare': return failed ? [`${them} gives the drawer a truth or a dare.`] : [];
     case 'hostage': return [`${us} steals one player from ${them} for the next round.`];
     case 'dealersChoice': return [`${us} invents one rule for ${them}'s next turn.`];
     default: return [];

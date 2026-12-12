@@ -34,7 +34,7 @@ function render(): void {
     if (state.phase !== shownPhase) stageEl.scrollTop = 0;
     shownPhase = state.phase;
     // A skipped card is replaced with a little deal-in so the swap is obvious.
-    if (dealing) stageEl.querySelector('.card, .secret')?.classList.add('is-dealt');
+    if (dealing) stageEl.querySelector('.card, .secret, .wild.is-hero')?.classList.add('is-dealt');
     dealing = false;
     announceWin();
     navEl.hidden = state.phase === 'setup';
@@ -90,6 +90,7 @@ const actions: Record<string, (button: HTMLElement) => void> = {
   start: () => game.newGame(state),
   newGame: () => { closeDialog(); game.backToSetup(state); },
   ackWild: () => game.acknowledgeWild(state),
+  newWild: () => { game.redrawWild(state); dealing = true; },
   pick: (b) => game.pickTier(state, b.dataset.tier as Tier),
   option: (b) => game.pickOption(state, Number(b.dataset.index)),
   switchTier: (b) => { game.switchTier(state, b.dataset.tier as Tier); dealing = true; },
